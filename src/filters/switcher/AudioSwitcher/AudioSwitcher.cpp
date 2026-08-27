@@ -364,6 +364,35 @@ HRESULT CAudioSwitcherFilter::Transform(IMediaSample* pIn, IMediaSample* pOut)
 		}
 	}
 
+	// Dialogue Enhancer (works in place, requires float)
+	if (m_nDialogueEnhanceLevel != DIALOGUE_ENHANCE_OFF) {
+		if (audio_sampleformat != SAMPLE_FMT_FLT) {
+			m_buffer.ExtendSize(audio_allsamples);
+			convert_to_float(audio_sampleformat, audio_channels, audio_samples, audio_data, m_buffer.Data());
+
+			audio_data = (BYTE*)m_buffer.Data();
+			audio_sampleformat = SAMPLE_FMT_FLT;
+		}
+		m_DialogueEnhancer.SetFormat(audio_samplerate, audio_layout);
+		m_DialogueEnhancer.Process((float*)audio_data, audio_samples, audio_channels);
+	}
+
+	// Extended Volume Boost (works in place, requires float)
+	if (m_dVolumeBoost > 1.001) {
+		if (audio_sampleformat != SAMPLE_FMT_FLT) {
+			m_buffer.ExtendSize(audio_allsamples);
+			convert_to_float(audio_sampleformat, audio_channels, audio_samples, audio_data, m_buffer.Data());
+
+			audio_data = (BYTE*)m_buffer.Data();
+			audio_sampleformat = SAMPLE_FMT_FLT;
+		}
+		float* pFlt = (float*)audio_data;
+		float boost = (float)m_dVolumeBoost;
+		for (size_t i = 0; i < audio_allsamples; i++) {
+			pFlt[i] = CDialogueEnhancer::SoftLimit(pFlt[i] * boost);
+		}
+	}
+
 	if (bAFilters) {
 		hr = S_FALSE;
 		if (!m_AudioFilter.IsInitialized()) {
@@ -448,7 +477,7 @@ void CAudioSwitcherFilter::TransformMediaType(CMediaType& mt, const bool bForce1
 		const auto input_channels = wfe->nChannels;
 		const auto input_layout = (wfe->wFormatTag == WAVE_FORMAT_EXTENSIBLE && wfe->nChannels == CountBits(wfex->dwChannelMask)) ? wfex->dwChannelMask : GetDefChannelMask(wfe->nChannels);
 
-		if (m_bAutoVolumeControl || (m_afilters.size() && (input_channels > 2 || !m_bAudioFiltersDisableForStereo))) {
+		if (m_bAutoVolumeControl || m_nDialogueEnhanceLevel != DIALOGUE_ENHANCE_OFF || m_dVolumeBoost > 1.001 || (m_afilters.size() && (input_channels > 2 || !m_bAudioFiltersDisableForStereo))) {
 			sampleformat = SAMPLE_FMT_FLT; // this transformations change the sample format to float
 		}
 
@@ -479,23 +508,21 @@ void CAudioSwitcherFilter::TransformMediaType(CMediaType& mt, const bool bForce1
 			             : SAMPLE_FMT_NONE;
 			break;
 		case SAMPLE_FMT_S24:
-			sampleformat = m_bInt24 && m_bInt24Support ? SAMPLE_FMT_S24
+			sampleformat = (m_bInt24 || bForce16Bit) && m_bInt24Support ? SAMPLE_FMT_S24
 			             : m_bInt32 && m_bInt32Support ? SAMPLE_FMT_S32
 			             : m_bFloat && m_bFloatSupport ? SAMPLE_FMT_FLT
 			             : m_bInt16 ? SAMPLE_FMT_S16
 			             : SAMPLE_FMT_NONE;
 			break;
 		case SAMPLE_FMT_S32:
-		case SAMPLE_FMT_S64:
-			sampleformat = m_bInt32 && m_bInt32Support ? SAMPLE_FMT_S32
+			sampleformat = (m_bInt32 || bForce16Bit) && m_bInt32Support ? SAMPLE_FMT_S32
 			             : m_bFloat && m_bFloatSupport ? SAMPLE_FMT_FLT
 			             : m_bInt24 && m_bInt24Support ? SAMPLE_FMT_S24
 			             : m_bInt16 ? SAMPLE_FMT_S16
 			             : SAMPLE_FMT_NONE;
 			break;
 		case SAMPLE_FMT_FLT:
-		case SAMPLE_FMT_DBL:
-			sampleformat = m_bFloat && m_bFloatSupport ? SAMPLE_FMT_FLT
+			sampleformat = (m_bFloat || bForce16Bit) && m_bFloatSupport ? SAMPLE_FMT_FLT
 			             : m_bInt32 && m_bInt32Support ? SAMPLE_FMT_S32
 			             : m_bInt24 && m_bInt24Support ? SAMPLE_FMT_S24
 			             : m_bInt16 ? SAMPLE_FMT_S16
@@ -503,20 +530,19 @@ void CAudioSwitcherFilter::TransformMediaType(CMediaType& mt, const bool bForce1
 			break;
 		}
 
+		// check unsupported output sample format
 		if (sampleformat == SAMPLE_FMT_NONE) {
 			sampleformat = SAMPLE_FMT_S16;
 		}
 
-		WORD bitdeph = get_bits_per_sample(sampleformat);
+		WORD bitdeph = get_bytes_per_sample(sampleformat) * 8;
 
-		DWORD samplerate = wfe->nSamplesPerSec;
-		if (samplerate > 192000) { // 192 kHz is limit for DirectSound
-			CLSID clsid = GUID_NULL;
-			CComPtr<IPin> pPinTo;
-			if (SUCCEEDED(GetOutputPin()->ConnectedTo(&pPinTo)) && pPinTo) {
-				clsid = GetCLSID(pPinTo);
-			};
+		unsigned samplerate = wfe->nSamplesPerSec;
 
+		CComPtr<IPin> pPinTo;
+		if (SUCCEEDED(GetOutputPin()->ConnectedTo(&pPinTo)) && pPinTo) {
+			CLSID clsid;
+			GetFilterCLSID(pPinTo, clsid);
 			if (clsid != CLSID_MpcAudioRenderer && clsid != CLSID_SanearAudioRenderer) {
 				while (samplerate > 96000) { // 96 kHz is optimal maximum for transformations
 					samplerate >>= 1; // usually it obtained 96 or 88.2 kHz
@@ -565,6 +591,7 @@ HRESULT CAudioSwitcherFilter::DeliverNewSegment(REFERENCE_TIME tStart, REFERENCE
 	CAutoLock cAutoLock(&m_csTransform);
 
 	m_AudioFilter.Flush();
+	m_DialogueEnhancer.Reset();
 
 	return __super::DeliverNewSegment(tStart, tStop, dRate);
 }
@@ -774,6 +801,21 @@ STDMETHODIMP_(int) CAudioSwitcherFilter::GetAudioFilterState()
 STDMETHODIMP CAudioSwitcherFilter::SetAudioFiltersNotForStereo(bool bDisableForStereo)
 {
 	m_bAudioFiltersDisableForStereo = bDisableForStereo;
+	return S_OK;
+}
+
+STDMETHODIMP CAudioSwitcherFilter::SetDialogueEnhance(int nLevel)
+{
+	CAutoLock cAutoLock(&m_csTransform);
+	m_nDialogueEnhanceLevel = nLevel;
+	m_DialogueEnhancer.SetLevel(nLevel);
+	return S_OK;
+}
+
+STDMETHODIMP CAudioSwitcherFilter::SetVolumeBoost(double dBoost)
+{
+	CAutoLock cAutoLock(&m_csTransform);
+	m_dVolumeBoost = std::clamp(dBoost, 1.0, 2.0);
 	return S_OK;
 }
 

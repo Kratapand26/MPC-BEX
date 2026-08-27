@@ -248,6 +248,7 @@
 #define IDS_RS_SPEED_STEP					L"SpeedStep"
 #define IDS_RS_SPEED_NOTRESET				L"SpeedNotReset"
 #define IDS_RS_CUSTOM_SPEED_RATE				L"CustomSpeedRate"
+#define IDS_RS_DIALOGUE_ENHANCE				L"DialogueEnhance"
 #define IDS_RS_MULTIINST					L"MultipleInstances"
 #define IDS_RS_ALWAYSONTOP					L"AlwaysOnTop"
 #define IDS_RS_SPSTYLE						L"SPDefaultStyle"

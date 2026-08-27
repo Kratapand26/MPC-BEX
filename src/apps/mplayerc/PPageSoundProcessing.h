@@ -43,6 +43,8 @@ class CPPageSoundProcessing : public CPPageBase
 	CStatic		m_stcGain;
 	CSliderCtrl	m_sldGain;
 
+	CComboBox	m_cmbDialogueEnhance;
+
 	CButton		m_chkAutoVolumeControl;
 	CButton		m_chkNormBoostAudio;
 	CStatic		m_stcNormLevel;
@@ -87,6 +89,7 @@ protected:
 public:
 	afx_msg void OnMixerCheck();
 	afx_msg void OnMixerLayoutChange();
+	afx_msg void OnDialogueEnhanceChange();
 	afx_msg void OnAutoVolumeControlCheck();
 	afx_msg void OnFilter1NameChange();
 	afx_msg void OnInt16Check();

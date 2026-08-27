@@ -692,6 +692,7 @@ public:
 	bool			bAudioFilters;
 	CStringA		strAudioFilter1;
 	bool			bAudioFiltersNotForStereo;
+	int				nDialogueEnhanceLevel;
 
 	// External Filters
 	std::list<std::unique_ptr<FilterOverride>> m_ExternalFilters;

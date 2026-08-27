@@ -52,4 +52,6 @@ public IUnknown {
 	STDMETHOD(SetAudioFilter1)(const char* str_filter) PURE;
 	STDMETHOD_(int, GetAudioFilterState)() PURE;
 	STDMETHOD(SetAudioFiltersNotForStereo) (bool bDisableForStereo) PURE;
+	STDMETHOD(SetDialogueEnhance) (int nLevel) PURE;
+	STDMETHOD(SetVolumeBoost) (double dBoost) PURE;
 };

@@ -425,6 +425,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND_RANGE(ID_VOLUME_UP, ID_VOLUME_MUTE, OnPlayVolume)
 	ON_COMMAND_RANGE(ID_VOLUME_GAIN_INC, ID_VOLUME_GAIN_MAX, OnPlayVolumeGain)
 	ON_COMMAND(ID_NORMALIZE, OnAutoVolumeControl)
+	ON_COMMAND(ID_AUDIO_DIALOGUE_ENHANCE, OnDialogueEnhance)
 	ON_COMMAND_RANGE(ID_AUDIO_CENTER_INC, ID_AUDIO_CENTER_DEC, OnPlayCenterLevel)
 
 	ON_COMMAND_RANGE(ID_COLOR_BRIGHTNESS_INC, ID_COLOR_RESET, OnPlayColor)
@@ -9327,20 +9328,25 @@ void CMainFrame::OnMenuAfterPlayback()
 void CMainFrame::OnPlayVolume(UINT nID)
 {
 	CString strVolume;
+	const int pos = m_wndToolBar.m_volctrl.GetPos();
 	if (AfxGetAppSettings().fMute) {
-		strVolume.Format(ResStr(IDS_VOLUME_OSD_MUTE), m_wndToolBar.m_volctrl.GetPos());
+		strVolume.Format(ResStr(IDS_VOLUME_OSD_MUTE), pos);
 	} else {
-		strVolume.Format(ResStr(IDS_VOLUME_OSD), m_wndToolBar.m_volctrl.GetPos());
+		strVolume.Format(ResStr(IDS_VOLUME_OSD), pos);
 	}
 
 	if (m_eMediaLoadState == MLS_LOADED) {
 		m_pBA->put_Volume(m_wndToolBar.Volume);
+		if (CComQIPtr<IAudioSwitcherFilter> pASF = m_pSwitcherFilter.p) {
+			const double dBoost = (pos > 100) ? (pos / 100.0) : 1.0;
+			pASF->SetVolumeBoost(dBoost);
+		}
 		//strVolume.Format(L"Vol : %d dB", m_wndToolBar.Volume / 100);
 		SendStatusMessage(strVolume, 3000);
 	}
 
 	m_OSD.DisplayMessage(OSD_TOPLEFT, strVolume, 3000);
-	m_Lcd.SetVolume((m_wndToolBar.Volume > -10000 ? m_wndToolBar.m_volctrl.GetPos() : 1));
+	m_Lcd.SetVolume((m_wndToolBar.Volume > -10000 ? pos : 1));
 }
 
 void CMainFrame::OnPlayVolumeGain(UINT nID)
@@ -9390,6 +9396,28 @@ void CMainFrame::OnAutoVolumeControl()
 		CString osdMessage = ResStr(s.bAudioAutoVolumeControl ? IDS_OSD_AUTOVOLUMECONTROL_ON : IDS_OSD_AUTOVOLUMECONTROL_OFF);
 		m_OSD.DisplayMessage(OSD_TOPLEFT, osdMessage);
 	}
+}
+
+void CMainFrame::OnDialogueEnhance()
+{
+	CAppSettings& s = AfxGetAppSettings();
+	s.nDialogueEnhanceLevel = (s.nDialogueEnhanceLevel + 1) % 4; // Off -> Low -> Med -> High -> Off
+
+	if (CComQIPtr<IAudioSwitcherFilter> pASF = m_pSwitcherFilter.p) {
+		pASF->SetDialogueEnhance(s.nDialogueEnhanceLevel);
+	}
+
+	CString levelStr;
+	switch (s.nDialogueEnhanceLevel) {
+	case 1: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_LOW); break;
+	case 2: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_MED); break;
+	case 3: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_HIGH); break;
+	default: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_OFF); break;
+	}
+
+	CString osdMessage;
+	osdMessage.Format(ResStr(IDS_OSD_DIALOGUE_ENHANCE), levelStr.GetString());
+	m_OSD.DisplayMessage(OSD_TOPLEFT, osdMessage);
 }
 
 void CMainFrame::OnPlayCenterLevel(UINT nID)

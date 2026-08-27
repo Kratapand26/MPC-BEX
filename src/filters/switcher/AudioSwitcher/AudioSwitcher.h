@@ -28,7 +28,9 @@
 #include "DSUtil/SimpleBuffer.h"
 #include "StreamSwitcher.h"
 #include "IAudioSwitcherFilter.h"
+#include "AudioTools/AudioTools.h"
 #include "AudioNormalizer.h"
+#include "DialogueEnhancer.h"
 
 #define AudioSwitcherName L"MPC AudioSwitcher"
 
@@ -59,6 +61,10 @@ class __declspec(uuid("18C16B08-6497-420e-AD14-22D21C2CEAB7"))
 	CAudioFilter m_AudioFilter;
 	std::list<std::pair<CStringA, CStringA>> m_afilters;
 	bool	m_bAudioFiltersDisableForStereo = false;
+
+	CDialogueEnhancer m_DialogueEnhancer;
+	int		m_nDialogueEnhanceLevel = DIALOGUE_ENHANCE_OFF;
+	double	m_dVolumeBoost = 1.0;
 
 	CDitherInt16 m_DitherInt16;
 
@@ -101,6 +107,8 @@ public:
 	STDMETHODIMP SetAudioFilter1(const char* str_filter) override;
 	STDMETHODIMP_(int) GetAudioFilterState() override;
 	STDMETHODIMP SetAudioFiltersNotForStereo(bool bDisableForStereo) override;
+	STDMETHODIMP SetDialogueEnhance(int nLevel) override;
+	STDMETHODIMP SetVolumeBoost(double dBoost) override;
 
 	// IAMStreamSelect
 	STDMETHODIMP Enable(long lIndex, DWORD dwFlags) override;

@@ -320,6 +320,7 @@ void CAppSettings::CreateCommands()
 	addcmd(ID_VOLUME_GAIN_MAX,			IDS_VOLUME_GAIN_MAX);
 	addcmd(ID_AUDIO_CENTER_INC,			IDS_CENTER_LEVEL_INC);
 	addcmd(ID_AUDIO_CENTER_DEC,			IDS_CENTER_LEVEL_DEC);
+	addcmd(ID_AUDIO_DIALOGUE_ENHANCE,	IDS_AG_DIALOGUE_ENHANCE);
 	addcmd(ID_NORMALIZE,				IDS_TOGGLE_AUTOVOLUMECONTROL);
 	addcmd(ID_COLOR_BRIGHTNESS_INC,		IDS_BRIGHTNESS_INC);
 	addcmd(ID_COLOR_BRIGHTNESS_DEC,		IDS_BRIGHTNESS_DEC);
@@ -634,6 +635,7 @@ void CAppSettings::ResetSettings()
 	bAudioFilters = false;
 	strAudioFilter1.Empty();
 	bAudioFiltersNotForStereo = false;
+	nDialogueEnhanceLevel = 0;
 
 	m_VRSettings.SetDefault();
 
@@ -1022,7 +1024,7 @@ void CAppSettings::LoadSettings(bool bForce/* = false*/)
 	http::readTimeout = iNetworkReceiveTimeout * 1000;
 
 	// Audio
-	profile.ReadInt(IDS_R_AUDIO, IDS_RS_VOLUME, nVolume, 0, 100);
+	profile.ReadInt(IDS_R_AUDIO, IDS_RS_VOLUME, nVolume, 0, 200);
 	profile.ReadInt(IDS_R_AUDIO, IDS_RS_BALANCE, nBalance, -100, 100);
 	profile.ReadBool(IDS_R_AUDIO, IDS_RS_MUTE, fMute);
 	profile.ReadString(IDS_R_AUDIO, IDS_RS_AUDIORENDERER, strAudioRendererDisplayName);
@@ -1058,6 +1060,7 @@ void CAppSettings::LoadSettings(bool bForce/* = false*/)
 		strAudioFilter1.Empty();
 	}
 	profile.ReadBool(IDS_R_AUDIO, IDS_RS_AUDIOFILTERS_NOTFORSTEREO, bAudioFiltersNotForStereo);
+	profile.ReadInt(IDS_R_AUDIO, IDS_RS_DIALOGUE_ENHANCE, nDialogueEnhanceLevel, 0, 3);
 
 	{
 		m_ExternalFilters.clear();
@@ -1732,6 +1735,7 @@ void CAppSettings::SaveSettings()
 	profile.WriteBool(IDS_R_AUDIO, IDS_RS_AUDIOFILTERS, bAudioFilters);
 	profile.WriteString(IDS_R_AUDIO, IDS_RS_AUDIOFILTER1, CStringW(strAudioFilter1));
 	profile.WriteBool(IDS_R_AUDIO, IDS_RS_AUDIOFILTERS_NOTFORSTEREO, bAudioFiltersNotForStereo);
+	profile.WriteInt(IDS_R_AUDIO, IDS_RS_DIALOGUE_ENHANCE, nDialogueEnhanceLevel);
 
 	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_BUFFERDURATION, iBufferDuration);
 	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_NETWORKTIMEOUT, iNetworkTimeout);

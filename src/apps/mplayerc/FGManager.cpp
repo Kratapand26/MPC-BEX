@@ -2869,6 +2869,9 @@ STDMETHODIMP CFGManagerCustom::AddFilter(IBaseFilter* pBF, LPCWSTR pName)
 			pASF->SetAudioFilter1(s.strAudioFilter1);
 		}
 		pASF->SetAudioFiltersNotForStereo(s.bAudioFiltersNotForStereo);
+		pASF->SetDialogueEnhance(s.nDialogueEnhanceLevel);
+		double dBoost = (s.nVolume > 100) ? (s.nVolume / 100.0) : 1.0;
+		pASF->SetVolumeBoost(dBoost);
 	}
 
 	return hr;

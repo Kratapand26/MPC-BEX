@@ -114,6 +114,8 @@ void CPPageSoundProcessing::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_SLIDER1, m_sldGain);
 	DDX_Control(pDX, IDC_STATIC4, m_stcGain);
 
+	DDX_Control(pDX, IDC_COMBODIALOGUEENHANCE, m_cmbDialogueEnhance);
+
 	DDX_Control(pDX, IDC_CHECK5, m_chkAutoVolumeControl);
 	DDX_Control(pDX, IDC_CHECK6, m_chkNormBoostAudio);
 	DDX_Control(pDX, IDC_STATIC6, m_stcNormLevel);
@@ -140,6 +142,7 @@ void CPPageSoundProcessing::DoDataExchange(CDataExchange* pDX)
 BEGIN_MESSAGE_MAP(CPPageSoundProcessing, CPPageBase)
 	ON_BN_CLICKED(IDC_CHECK7, OnMixerCheck)
 	ON_CBN_SELCHANGE(IDC_COMBO2, OnMixerLayoutChange)
+	ON_CBN_SELCHANGE(IDC_COMBODIALOGUEENHANCE, OnDialogueEnhanceChange)
 	ON_BN_CLICKED(IDC_CHECK5, OnAutoVolumeControlCheck)
 	ON_CBN_SELCHANGE(IDC_COMBO1, OnFilter1NameChange)
 	ON_BN_CLICKED(IDC_CHECK9, OnInt16Check)
@@ -180,6 +183,13 @@ BOOL CPPageSoundProcessing::OnInitDialog()
 
 	m_sldGain.SetRange(APP_AUDIOGAIN_MIN * 10, APP_AUDIOGAIN_MAX * 10, TRUE);
 	m_sldGain.SetPos((int)std::round(s.dAudioGain_dB * 10));
+
+	m_cmbDialogueEnhance.ResetContent();
+	AddStringData(m_cmbDialogueEnhance, ResStr(IDS_DIALOGUE_ENHANCE_OFF),  0);
+	AddStringData(m_cmbDialogueEnhance, ResStr(IDS_DIALOGUE_ENHANCE_LOW),  1);
+	AddStringData(m_cmbDialogueEnhance, ResStr(IDS_DIALOGUE_ENHANCE_MED),  2);
+	AddStringData(m_cmbDialogueEnhance, ResStr(IDS_DIALOGUE_ENHANCE_HIGH), 3);
+	SelectByItemData(m_cmbDialogueEnhance, s.nDialogueEnhanceLevel);
 
 	m_chkAutoVolumeControl.SetCheck(s.bAudioAutoVolumeControl);
 	m_chkNormBoostAudio.SetCheck(s.bAudioNormBoost);
@@ -253,6 +263,7 @@ BOOL CPPageSoundProcessing::OnApply()
 	s.dAudioSurround_dB			= m_sldSurround.GetPos() / 10.0f;
 
 	s.dAudioGain_dB				= m_sldGain.GetPos() / 10.0;
+	s.nDialogueEnhanceLevel		= GetCurItemData(m_cmbDialogueEnhance);
 
 	s.bAudioAutoVolumeControl	= !!m_chkAutoVolumeControl.GetCheck();
 	s.bAudioNormBoost			= !!m_chkNormBoostAudio.GetCheck();
@@ -303,9 +314,15 @@ BOOL CPPageSoundProcessing::OnApply()
 			pASF->SetAudioFilter1(nullptr);
 		}
 		pASF->SetAudioFiltersNotForStereo(s.bAudioFiltersNotForStereo);
+		pASF->SetDialogueEnhance(s.nDialogueEnhanceLevel);
 	}
 
 	return __super::OnApply();
+}
+
+void CPPageSoundProcessing::OnDialogueEnhanceChange()
+{
+	SetModified();
 }
 
 void CPPageSoundProcessing::OnMixerCheck()

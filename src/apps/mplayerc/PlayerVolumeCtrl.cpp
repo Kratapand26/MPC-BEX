@@ -53,7 +53,7 @@ bool CVolumeCtrl::Create(CWnd* pParentWnd)
 	}
 
 	EnableToolTips(TRUE);
-	SetRange(0, 100);
+	SetRange(0, 200);
 	SetPos(s.nVolume);
 	SetPageSize(s.nVolumeStep);
 	SetLineSize(0);
