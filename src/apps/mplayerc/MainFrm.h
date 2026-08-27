@@ -675,6 +675,8 @@ private:
 	};
 	touchScreen m_touchScreen;
 
+	int m_nSessionDialogueEnhanceLevel = -1;
+
 public:
 	BOOL OpenCurPlaylistItem(REFERENCE_TIME rtStart = INVALID_TIME, BOOL bAddRecent = TRUE);
 	BOOL OpenFile(const CString fname, REFERENCE_TIME rtStart = INVALID_TIME, BOOL bAddRecent = TRUE);

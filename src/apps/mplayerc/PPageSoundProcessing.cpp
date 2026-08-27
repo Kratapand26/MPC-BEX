@@ -317,6 +317,8 @@ BOOL CPPageSoundProcessing::OnApply()
 		pASF->SetDialogueEnhance(s.nDialogueEnhanceLevel);
 	}
 
+	AfxGetMainFrame()->m_nSessionDialogueEnhanceLevel = s.nDialogueEnhanceLevel;
+
 	return __super::OnApply();
 }
 

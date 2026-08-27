@@ -9400,15 +9400,17 @@ void CMainFrame::OnAutoVolumeControl()
 
 void CMainFrame::OnDialogueEnhance()
 {
-	CAppSettings& s = AfxGetAppSettings();
-	s.nDialogueEnhanceLevel = (s.nDialogueEnhanceLevel + 1) % 4; // Off -> Low -> Med -> High -> Off
+	if (m_nSessionDialogueEnhanceLevel < 0) {
+		m_nSessionDialogueEnhanceLevel = AfxGetAppSettings().nDialogueEnhanceLevel;
+	}
+	m_nSessionDialogueEnhanceLevel = (m_nSessionDialogueEnhanceLevel + 1) % 4; // Off -> Low -> Med -> High -> Off (per-video session only)
 
 	if (CComQIPtr<IAudioSwitcherFilter> pASF = m_pSwitcherFilter.p) {
-		pASF->SetDialogueEnhance(s.nDialogueEnhanceLevel);
+		pASF->SetDialogueEnhance(m_nSessionDialogueEnhanceLevel);
 	}
 
 	CString levelStr;
-	switch (s.nDialogueEnhanceLevel) {
+	switch (m_nSessionDialogueEnhanceLevel) {
 	case 1: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_LOW); break;
 	case 2: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_MED); break;
 	case 3: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_HIGH); break;
@@ -13331,6 +13333,7 @@ void CMainFrame::OpenSetupVideo()
 void CMainFrame::OpenSetupAudio()
 {
 	m_pBA->put_Volume(m_wndToolBar.Volume);
+	m_nSessionDialogueEnhanceLevel = AfxGetAppSettings().nDialogueEnhanceLevel;
 
 	// FIXME
 	int balance = AfxGetAppSettings().nBalance;
