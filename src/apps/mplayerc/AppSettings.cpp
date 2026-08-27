@@ -30,6 +30,7 @@
 #include "DSUtil/SysVersion.h"
 #include "DSUtil/std_helper.h"
 #include "filters/switcher/AudioSwitcher/IAudioSwitcherFilter.h"
+#include "RateControl.h"
 #include "AppSettings.h"
 #include "DSUtil/HTTPAsync.h"
 
