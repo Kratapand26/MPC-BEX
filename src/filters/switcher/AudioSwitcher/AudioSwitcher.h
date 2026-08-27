@@ -28,7 +28,6 @@
 #include "DSUtil/SimpleBuffer.h"
 #include "StreamSwitcher.h"
 #include "IAudioSwitcherFilter.h"
-#include "AudioTools/AudioTools.h"
 #include "AudioNormalizer.h"
 #include "DialogueEnhancer.h"
 
