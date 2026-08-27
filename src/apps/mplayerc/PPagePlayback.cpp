@@ -21,6 +21,7 @@
 
 #include "stdafx.h"
 #include "MainFrm.h"
+#include "RateControl.h"
 #include "PPagePlayback.h"
 
 // CPPagePlayback dialog
@@ -47,6 +48,7 @@ void CPPagePlayback::DoDataExchange(CDataExchange* pDX)
 	DDX_CBIndex(pDX, IDC_COMBOVOLUME, m_nVolumeStep);
 	DDX_Control(pDX, IDC_COMBOVOLUME, m_nVolumeStepCtrl);
 	DDX_Control(pDX, IDC_COMBOSPEEDSTEP, m_nSpeedStepCtrl);
+	DDX_Control(pDX, IDC_COMBOCUSTOMSPEED, m_cmbCustomSpeed);
 	DDX_Check(pDX, IDC_CHECK9, m_bSpeedNotReset);
 
 	DDX_Check(pDX, IDC_CHECK4, m_fUseInternalSelectTrackLogic);
@@ -100,6 +102,23 @@ BOOL CPPagePlayback::OnInitDialog()
 	SelectByItemData(m_nSpeedStepCtrl, s.nSpeedStep);
 	m_bSpeedNotReset = s.bSpeedNotReset;
 
+	static const double custom_speeds[] = { 0.25, 0.5, 0.75, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0, 4.0 };
+	int curSelCustomSpeed = -1;
+	for (size_t i = 0; i < std::size(custom_speeds); i++) {
+		str.Format(L"%sx", Rate2String(custom_speeds[i]));
+		AddStringData(m_cmbCustomSpeed, str, (DWORD_PTR)(custom_speeds[i] * 1000 + 0.5));
+		if (fabs(custom_speeds[i] - s.dCustomSpeedRate) < 0.001) {
+			curSelCustomSpeed = (int)i;
+		}
+	}
+	if (curSelCustomSpeed >= 0) {
+		m_cmbCustomSpeed.SetCurSel(curSelCustomSpeed);
+	} else {
+		str.Format(L"%sx", Rate2String(s.dCustomSpeedRate));
+		int idx = (int)AddStringData(m_cmbCustomSpeed, str, (DWORD_PTR)(s.dCustomSpeedRate * 1000 + 0.5));
+		m_cmbCustomSpeed.SetCurSel(idx);
+	}
+
 	m_fUseInternalSelectTrackLogic	= s.fUseInternalSelectTrackLogic;
 	m_subtitlesLanguageOrder		= s.strSubtitlesLanguageOrder;
 	m_audiosLanguageOrder			= s.strAudiosLanguageOrder;
@@ -148,6 +167,11 @@ BOOL CPPagePlayback::OnApply()
 
 	s.nSpeedStep = GetCurItemData(m_nSpeedStepCtrl);
 	s.bSpeedNotReset = !!m_bSpeedNotReset;
+
+	DWORD_PTR customSpeedData = GetCurItemData(m_cmbCustomSpeed);
+	if (customSpeedData > 0) {
+		s.dCustomSpeedRate = (double)customSpeedData / 1000.0;
+	}
 
 	s.fUseInternalSelectTrackLogic = !!m_fUseInternalSelectTrackLogic;
 

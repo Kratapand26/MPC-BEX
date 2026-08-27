@@ -1078,6 +1078,8 @@ public:
 	afx_msg void OnUpdatePlayChangeRate(CCmdUI* pCmdUI);
 	afx_msg void OnPlayResetRate();
 	afx_msg void OnUpdatePlayResetRate(CCmdUI* pCmdUI);
+	afx_msg void OnPlaySetCustomRate();
+	afx_msg void OnUpdatePlaySetCustomRate(CCmdUI* pCmdUI);
 	afx_msg void OnPlayChangeAudDelay(UINT nID);
 	afx_msg void OnUpdatePlayChangeAudDelay(CCmdUI* pCmdUI);
 	afx_msg void OnAudDelayOnOff();

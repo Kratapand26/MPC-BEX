@@ -234,6 +234,7 @@ void CAppSettings::CreateCommands()
 	addcmd(ID_PLAY_INCRATE,				IDS_AG_INCREASE_RATE,		VK_UP,   FCONTROL);
 	addcmd(ID_PLAY_DECRATE,				IDS_AG_DECREASE_RATE,		VK_DOWN, FCONTROL);
 	addcmd(ID_PLAY_RESETRATE,			IDS_AG_RESET_RATE,			'R',     FCONTROL);
+	addcmd(ID_PLAY_SETRATE_CUSTOM,		IDS_AG_SETRATE_CUSTOM);
 	addcmd(ID_PLAY_AUDIODELAY_PLUS,		IDS_AG_AUDIODELAY_PLUS,		VK_ADD);
 	addcmd(ID_PLAY_AUDIODELAY_MINUS,	IDS_AG_AUDIODELAY_MINUS,	VK_SUBTRACT);
 	addcmd(ID_PLAY_AUDIODELAY_ONOFF,	IDS_AG_AUDIODELAY_ONOFF);
@@ -469,6 +470,7 @@ void CAppSettings::ResetSettings()
 	nVolumeStep = 5;
 	nSpeedStep = 0; // auto
 	bSpeedNotReset = false;
+	dCustomSpeedRate = 1.5;
 
 	strAudioRendererDisplayName = L"MPC Audio Renderer";
 	strAudioRendererDisplayName2.Empty();
@@ -873,6 +875,7 @@ void CAppSettings::LoadSettings(bool bForce/* = false*/)
 	profile.ReadInt(IDS_R_SETTINGS, IDS_RS_SPEED_STEP, nSpeedStep);
 	nSpeedStep = discard(nSpeedStep, 0, g_SpeedSteps);
 	profile.ReadBool(IDS_R_SETTINGS, IDS_RS_SPEED_NOTRESET, bSpeedNotReset);
+	profile.ReadDouble(IDS_R_SETTINGS, IDS_RS_CUSTOM_SPEED_RATE, dCustomSpeedRate, MINRATE, MAXRATE);
 
 	m_VRSettings.Load();
 
@@ -1605,6 +1608,7 @@ void CAppSettings::SaveSettings()
 	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_VOLUME_STEP, nVolumeStep);
 	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_SPEED_STEP, nSpeedStep);
 	profile.WriteBool(IDS_R_SETTINGS, IDS_RS_SPEED_NOTRESET, bSpeedNotReset);
+	profile.WriteDouble(IDS_R_SETTINGS, IDS_RS_CUSTOM_SPEED_RATE, dCustomSpeedRate);
 
 	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_MULTIINST, iMultipleInst);
 

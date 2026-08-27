@@ -397,6 +397,8 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_UPDATE_COMMAND_UI_RANGE(ID_PLAY_DECRATE, ID_PLAY_INCRATE, OnUpdatePlayChangeRate)
 	ON_COMMAND(ID_PLAY_RESETRATE, OnPlayResetRate)
 	ON_UPDATE_COMMAND_UI(ID_PLAY_RESETRATE, OnUpdatePlayResetRate)
+	ON_COMMAND(ID_PLAY_SETRATE_CUSTOM, OnPlaySetCustomRate)
+	ON_UPDATE_COMMAND_UI(ID_PLAY_SETRATE_CUSTOM, OnUpdatePlaySetCustomRate)
 	ON_COMMAND_RANGE(ID_PLAY_AUDIODELAY_PLUS, ID_PLAY_AUDIODELAY_MINUS, OnPlayChangeAudDelay)
 	ON_UPDATE_COMMAND_UI_RANGE(ID_PLAY_AUDIODELAY_PLUS, ID_PLAY_AUDIODELAY_MINUS, OnUpdatePlayChangeAudDelay)
 	ON_COMMAND(ID_PLAY_AUDIODELAY_ONOFF, OnAudDelayOnOff)
@@ -8880,6 +8882,22 @@ void CMainFrame::OnPlayResetRate()
 void CMainFrame::OnUpdatePlayResetRate(CCmdUI* pCmdUI)
 {
 	pCmdUI->Enable(m_eMediaLoadState == MLS_LOADED && m_PlaybackRate != 1.0);
+}
+
+void CMainFrame::OnPlaySetCustomRate()
+{
+	if (m_eMediaLoadState != MLS_LOADED || m_bIsLiveOnline) {
+		return;
+	}
+
+	CAppSettings& s = AfxGetAppSettings();
+	double targetRate = (fabs(m_PlaybackRate - s.dCustomSpeedRate) > 0.001) ? s.dCustomSpeedRate : 1.0;
+	SetPlayingRate(targetRate);
+}
+
+void CMainFrame::OnUpdatePlaySetCustomRate(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(m_eMediaLoadState == MLS_LOADED && !m_bIsLiveOnline);
 }
 
 void CMainFrame::SetAudioDelay(REFERENCE_TIME rtShift)

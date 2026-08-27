@@ -42,6 +42,7 @@ public:
 	int			m_nVolumeStep  = 1;
 	CComboBox	m_nVolumeStepCtrl;
 	CComboBox	m_nSpeedStepCtrl;
+	CComboBox	m_cmbCustomSpeed;
 	BOOL		m_bSpeedNotReset = FALSE;
 
 	BOOL		m_fUseInternalSelectTrackLogic = TRUE;

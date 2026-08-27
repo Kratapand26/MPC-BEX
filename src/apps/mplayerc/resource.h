@@ -373,6 +373,7 @@
 #define ID_ADDTOPLAYLISTROMCLIPBOARD    1210
 #define ID_MOVEWINDOWBYVIDEO_ONOFF      1211
 #define ID_PLAYLIST_OPENFOLDER          1212
+#define ID_PLAY_SETRATE_CUSTOM          1213
 //
 #define ID_SUBMENU_OPENDISC             1900
 #define ID_SUBMENU_RECENTFILES          1901
@@ -852,6 +853,7 @@
 #define IDC_RESETDEVICE                 10871
 #define IDC_RESTORERESCHECK             10872
 #define IDC_CHECK_WIN7                  10873
+#define IDC_COMBOCUSTOMSPEED            10874
 //
 // 11000...13999 are reserved
 //
@@ -1810,13 +1812,14 @@
 #define IDS_AG_WINDOW_TO_PRIMARYSCREEN  44102
 #define IDS_EXTERNAL                    44103
 #define IDS_SUB_SAVE_EXTERNAL_STYLE_FILE 44104
+#define IDS_AG_SETRATE_CUSTOM           44105
 
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        44105
-#define _APS_NEXT_COMMAND_VALUE         1204
+#define _APS_NEXT_RESOURCE_VALUE        44106
+#define _APS_NEXT_COMMAND_VALUE         1214
 #define _APS_NEXT_CONTROL_VALUE         22054
 #define _APS_NEXT_SYMED_VALUE           24044
 #endif
