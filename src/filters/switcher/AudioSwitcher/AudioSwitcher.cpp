@@ -541,8 +541,7 @@ void CAudioSwitcherFilter::TransformMediaType(CMediaType& mt, const bool bForce1
 
 		CComPtr<IPin> pPinTo;
 		if (SUCCEEDED(GetOutputPin()->ConnectedTo(&pPinTo)) && pPinTo) {
-			CLSID clsid;
-			GetFilterCLSID(pPinTo, clsid);
+			const CLSID clsid = GetCLSID(pPinTo);
 			if (clsid != CLSID_MpcAudioRenderer && clsid != CLSID_SanearAudioRenderer) {
 				while (samplerate > 96000) { // 96 kHz is optimal maximum for transformations
 					samplerate >>= 1; // usually it obtained 96 or 88.2 kHz
