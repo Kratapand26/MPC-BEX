@@ -1,6 +1,6 @@
 /*
  * (C) 2003-2006 Gabest
- * (C) 2006-2024 see Authors.txt
+ * (C) 2006-2026 see Authors.txt
  *
  * This file is part of MPC-BE.
  *
@@ -295,6 +295,9 @@ HRESULT CAudioSwitcherFilter::Transform(IMediaSample* pIn, IMediaSample* pOut)
 		m_Mixer.UpdateOutput(SAMPLE_FMT_FLT, output_layout, output_samplerate);
 
 		int mix_samples = m_Mixer.CalcOutSamples(audio_samples);
+		if (mix_samples <= 0) {
+			return E_FAIL;
+		}
 
 		BYTE* mix_data;
 		if (output_sampleformat == SAMPLE_FMT_FLT) {
@@ -508,21 +511,23 @@ void CAudioSwitcherFilter::TransformMediaType(CMediaType& mt, const bool bForce1
 			             : SAMPLE_FMT_NONE;
 			break;
 		case SAMPLE_FMT_S24:
-			sampleformat = (m_bInt24 || bForce16Bit) && m_bInt24Support ? SAMPLE_FMT_S24
+			sampleformat = m_bInt24 && m_bInt24Support ? SAMPLE_FMT_S24
 			             : m_bInt32 && m_bInt32Support ? SAMPLE_FMT_S32
 			             : m_bFloat && m_bFloatSupport ? SAMPLE_FMT_FLT
 			             : m_bInt16 ? SAMPLE_FMT_S16
 			             : SAMPLE_FMT_NONE;
 			break;
 		case SAMPLE_FMT_S32:
-			sampleformat = (m_bInt32 || bForce16Bit) && m_bInt32Support ? SAMPLE_FMT_S32
+		case SAMPLE_FMT_S64:
+			sampleformat = m_bInt32 && m_bInt32Support ? SAMPLE_FMT_S32
 			             : m_bFloat && m_bFloatSupport ? SAMPLE_FMT_FLT
 			             : m_bInt24 && m_bInt24Support ? SAMPLE_FMT_S24
 			             : m_bInt16 ? SAMPLE_FMT_S16
 			             : SAMPLE_FMT_NONE;
 			break;
 		case SAMPLE_FMT_FLT:
-			sampleformat = (m_bFloat || bForce16Bit) && m_bFloatSupport ? SAMPLE_FMT_FLT
+		case SAMPLE_FMT_DBL:
+			sampleformat = m_bFloat && m_bFloatSupport ? SAMPLE_FMT_FLT
 			             : m_bInt32 && m_bInt32Support ? SAMPLE_FMT_S32
 			             : m_bInt24 && m_bInt24Support ? SAMPLE_FMT_S24
 			             : m_bInt16 ? SAMPLE_FMT_S16
@@ -530,18 +535,20 @@ void CAudioSwitcherFilter::TransformMediaType(CMediaType& mt, const bool bForce1
 			break;
 		}
 
-		// check unsupported output sample format
 		if (sampleformat == SAMPLE_FMT_NONE) {
 			sampleformat = SAMPLE_FMT_S16;
 		}
 
-		WORD bitdeph = get_bytes_per_sample(sampleformat) * 8;
+		WORD bitdeph = get_bits_per_sample(sampleformat);
 
-		unsigned samplerate = wfe->nSamplesPerSec;
+		DWORD samplerate = wfe->nSamplesPerSec;
+		if (samplerate > 192000) { // 192 kHz is limit for DirectSound
+			CLSID clsid = GUID_NULL;
+			CComPtr<IPin> pPinTo;
+			if (SUCCEEDED(GetOutputPin()->ConnectedTo(&pPinTo)) && pPinTo) {
+				clsid = GetCLSID(pPinTo);
+			};
 
-		CComPtr<IPin> pPinTo;
-		if (SUCCEEDED(GetOutputPin()->ConnectedTo(&pPinTo)) && pPinTo) {
-			const CLSID clsid = GetCLSID(pPinTo);
 			if (clsid != CLSID_MpcAudioRenderer && clsid != CLSID_SanearAudioRenderer) {
 				while (samplerate > 96000) { // 96 kHz is optimal maximum for transformations
 					samplerate >>= 1; // usually it obtained 96 or 88.2 kHz

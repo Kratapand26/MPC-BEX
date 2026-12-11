@@ -1,5 +1,5 @@
 /*
- * (C) 2006-2022 see Authors.txt
+ * (C) 2006-2026 see Authors.txt
  *
  * This file is part of MPC-BE.
  *
@@ -54,6 +54,10 @@ CmadVRAllocatorPresenter::~CmadVRAllocatorPresenter()
 
 STDMETHODIMP CmadVRAllocatorPresenter::NonDelegatingQueryInterface(REFIID riid, void** ppv)
 {
+	if (riid == __uuidof(IMediaSideData)) {
+		return GetInterface((IMediaSideData*)this, ppv);
+	}
+
 	if (riid != IID_IUnknown && m_pMVR) {
 		if (SUCCEEDED(m_pMVR->QueryInterface(riid, ppv))) {
 			return S_OK;
@@ -86,7 +90,7 @@ HRESULT CmadVRAllocatorPresenter::SetDevice(IDirect3DDevice9* pD3DDev)
 	if (m_pSubPicAllocator) {
 		m_pSubPicAllocator->ChangeDevice(pD3DDev);
 	} else {
-		m_pSubPicAllocator = DNew CDX9SubPicAllocator(pD3DDev, m_maxSubtitleTextureSize, true);
+		m_pSubPicAllocator = DNew CDX9SubPicAllocator(pD3DDev, m_maxSubtitleTextureSize, 'MAD');
 		if (!m_pSubPicAllocator) {
 			return E_FAIL;
 		}
@@ -136,11 +140,47 @@ HRESULT CmadVRAllocatorPresenter::RenderEx3(REFERENCE_TIME rtStart,
 		m_pSubPicQueue->SetFPS(m_fps);
 	}
 
+	const int stereoOffset = GetStereoSubtitlesOffset(rtStart);
+	if (!xOffsetInPixels) {
+		xOffsetInPixels = stereoOffset;
+	}
+
 	AlphaBltSubPic(viewportRect, croppedVideoRect, xOffsetInPixels);
 	return S_OK;
 }
 
+// IMediaSideData
+
+STDMETHODIMP CmadVRAllocatorPresenter::SetSideData(GUID guidType, const BYTE* pData, size_t size)
+{
+	if (guidType == IID_MediaOffset3D) {
+		return AddMediaOffset3D(pData, size);
+	}
+
+	if (CComQIPtr<IMediaSideData> pMediaSideData = m_pMVR.p) {
+		return pMediaSideData->SetSideData(guidType, pData, size);
+	}
+
+	return E_NOTIMPL;
+}
+
+STDMETHODIMP CmadVRAllocatorPresenter::GetSideData(GUID guidType, const BYTE** pData, size_t* pSize)
+{
+	if (CComQIPtr<IMediaSideData> pMediaSideData = m_pMVR.p) {
+		return pMediaSideData->GetSideData(guidType, pData, pSize);
+	}
+
+	return E_NOTIMPL;
+}
+
 // IAllocatorPresenter
+
+STDMETHODIMP_(void) CmadVRAllocatorPresenter::SetSubPicProvider(ISubPicProvider* pSubPicProvider)
+{
+	__super::SetSubPicProvider(pSubPicProvider);
+
+	UpdateStereoProperties(CComQIPtr<IBaseFilter>(m_pMVR.p));
+}
 
 STDMETHODIMP CmadVRAllocatorPresenter::CreateRenderer(IUnknown** ppRenderer)
 {
@@ -212,7 +252,12 @@ STDMETHODIMP_(int) CmadVRAllocatorPresenter::GetRotation()
 
 STDMETHODIMP_(SIZE) CmadVRAllocatorPresenter::GetVideoSize()
 {
-	SIZE size = {0, 0};
+	SIZE size = {};
+	if (CComQIPtr<IMadVRInfo> pMVRI = m_pMVR.p) {
+		if (SUCCEEDED(pMVRI->GetSize("originalVideoSize", &size))) {
+			return size;
+		}
+	}
 	if (CComQIPtr<IBasicVideo> pBV = m_pMVR.p) {
 		// Final size of the video, after all scaling and cropping operations
 		// This is also aspect ratio adjusted

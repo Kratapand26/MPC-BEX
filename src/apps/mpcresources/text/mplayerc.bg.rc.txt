@@ -298,7 +298,7 @@ BEGIN DIALOGEX IDD_PPAGEFULLSCREEN LINES 34
 32		"Възстановяване на резолюцията след излизане от програмата"
 END
 
-BEGIN DIALOGEX IDD_PPAGEINTERFACE LINES 44
+BEGIN DIALOGEX IDD_PPAGEINTERFACE LINES 43
 6		"Исползвай ""тъмна"" тема (по подразбиране)"
 7		"Яркост:"
 9		"Настройка за цвят на индикатора за усилване на звука:"
@@ -311,17 +311,17 @@ BEGIN DIALOGEX IDD_PPAGEINTERFACE LINES 44
 16		"G:"
 17		"B:"
 21		"Използване на тъмно меню"
-22		"Използвай замъгляне за фон на меню (Windows 10 и нови)"
-24		"Използвай тъмна заглавка (Windows 10 и нови)"
-26		"Controls size:"
-29		"Показване на времето"
-31		"Използване предварителен преглед при търсене на видео фрагмент"
-32		"Размер спрямо размера на екрана:"
-36		"На линия"
-37		"Използване на маркер за глави"
-38		"Показване на контролния панел върху видеото"
-39		"Размер на шрифта за плейлист:"
-42		"Използване функционалността на лентата на задачите (Таскбара) за Windows 7 (и по-нови версии)"
+22		"Използвай тъмна заглавка (Windows 10 и нови)"
+24		"Контрол размери:"
+26		"Enable dark dialogs (Windows 10 or later)"
+28		"Показване на времето"
+30		"Използване предварителен преглед при търсене на видео фрагмент"
+31		"Размер спрямо размера на екрана:"
+35		"На линия"
+36		"Използване на маркер за глави"
+37		"Показване на контролния панел върху видеото"
+38		"Размер на шрифта за плейлист:"
+41		"Използване функционалността на лентата на задачите (Таскбара) за Windows 7 (и по-нови версии)"
 END
 
 BEGIN DIALOGEX IDD_PPAGEINTERNALFILTERS LINES 22
@@ -1461,6 +1461,7 @@ STRING IDS_CUSTOM_CHANNEL_MAPPING		"Потребителско разпреде�
 STRING IDS_DESC_EVR		"Видео рендер с поддръжка на хардуерно декодиране."
 STRING IDS_DESC_EVR_CP		"Същото като EVR, но използва Allocator-Presenter за субтитри и обработка."
 STRING IDS_DESC_EVR_SYNC		"Същото като EVR (CP), но има допълнителни средства за синхронизиране на кадровата честота с честотата на опресняване на екрана."
+STRING IDS_DESC_FRANKY_VR		"libplacebo based renderer."
 STRING IDS_DESC_HAALI_VR		"Подобно на VMR-9, но използва правилно бикубично преоразмеряване."
 STRING IDS_DESC_MADVR		"Висококачествен рендер, изисква видеокарта с поддръжка на D3D9."
 STRING IDS_DESC_MPC_VR		"Видео рендър с поддръжка на Direct3D 11."
@@ -1881,6 +1882,7 @@ STRING IDS_PPAGE_FS_OTHER		"Други"
 STRING IDS_PPAGE_OUTPUT_DXR		"Haali Video Renderer"
 STRING IDS_PPAGE_OUTPUT_EVR		"Enhanced Video Renderer"
 STRING IDS_PPAGE_OUTPUT_EVR_CUSTOM		"Enhanced Video Renderer (custom presenter)"
+STRING IDS_PPAGE_OUTPUT_FRANKY		"FrankyRenderer"
 STRING IDS_PPAGE_OUTPUT_MADVR		"madVR"
 STRING IDS_PPAGE_OUTPUT_MPCVR		"MPC Video Renderer"
 STRING IDS_PPAGE_OUTPUT_NULL_ANY		"Null (any)"

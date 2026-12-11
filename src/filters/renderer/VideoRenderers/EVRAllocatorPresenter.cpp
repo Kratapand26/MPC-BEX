@@ -386,32 +386,7 @@ STDMETHODIMP CEVRAllocatorPresenter::OnClockStart(MFTIME hnsSystemTime,  LONGLON
 	m_ModeratedTimeLast  = -1;
 	m_ModeratedClockLast = -1;
 
-	if (m_pSS) {
-		// Get the selected subtitles stream
-		DWORD cStreams = 0;
-		if (SUCCEEDED(m_pSS->Count(&cStreams)) && cStreams > 0) {
-			int selectedStream = 0;
-			for (long i = 0; i < (long)cStreams; i++) {
-				DWORD dwFlags = DWORD_MAX;
-				DWORD dwGroup = DWORD_MAX;
-
-				if (FAILED(m_pSS->Info(i, nullptr, &dwFlags, nullptr, &dwGroup, nullptr, nullptr, nullptr))) {
-					continue;
-				}
-
-				if (dwGroup != 2) {
-					continue;
-				}
-
-				if (dwFlags & (AMSTREAMSELECTINFO_ENABLED | AMSTREAMSELECTINFO_EXCLUSIVE)) {
-					m_nCurrentSubtitlesStream = selectedStream;
-					break;
-				}
-
-				selectedStream++;
-			}
-		}
-	}
+	UpdateSubtitlesStream();
 
 	return S_OK;
 }
@@ -650,6 +625,9 @@ STDMETHODIMP CEVRAllocatorPresenter::ProcessMessage(MFVP_MESSAGE_TYPE eMessage, 
 				4) The EVR sets the media type on the substreams.
 			*/
 			if (!m_hRenderThread) {// handle things here
+				// Keep the presenter lock ahead of m_RenderLock. SetMediaType()
+				// eventually enters InitializeDevice(), which uses the same order.
+				CAutoLock lock(this);
 				CAutoLock lock2(&m_ImageProcessingLock);
 				CAutoLock cRenderLock(&m_RenderLock);
 				RenegotiateMediaType();
@@ -1482,12 +1460,7 @@ STDMETHODIMP CEVRAllocatorPresenter::SetSideData(GUID guidType, const BYTE *pDat
 {
 	CheckPointer(pData, E_POINTER);
 	if (guidType == IID_MediaOffset3D && size == sizeof(MediaOffset3D)) {
-		std::unique_lock<std::mutex> lock(m_mutexOffsetQueue);
-		MediaOffset3D offset3D;
-		memcpy(&offset3D, pData, size);
-		offset3D.timestamp += g_tSegmentStart;
-		m_mediaOffsetQueue.push_back(offset3D);
-		return S_OK;
+		return AddMediaOffset3D(pData, size);
 	}
 
 	return E_FAIL;
@@ -1561,35 +1534,9 @@ STDMETHODIMP CEVRAllocatorPresenter::InitializeDevice(IMFMediaType* pMediaType)
 	if (!m_bPreviewMode && !m_bStereoPropertyGet) {
 		m_bStereoPropertyGet = true;
 
-		m_bMVC_Base_View_R_flag = false;
-		m_stereo_subtitle_offset_ids.clear();
-
 		CComPtr<IBaseFilter> pBF;
-		if (SUCCEEDED(m_pOuterEVR->QueryInterface(IID_PPV_ARGS(&pBF)))) {
-			while (pBF = GetUpStreamFilter(pBF)) {
-				if (CComQIPtr<IPropertyBag> pPB = pBF.p) {
-					CComVariant var;
-
-					if (SUCCEEDED(pPB->Read(L"STEREOSCOPIC3DMODE", &var, nullptr)) && var.vt == VT_BSTR) {
-						CString mode(var.bstrVal); mode.MakeLower();
-						m_bMVC_Base_View_R_flag = mode == L"mvc_rl";
-					}
-					var.Clear();
-
-					if (SUCCEEDED(pPB->Read(L"stereo_subtitle_offset_ids", &var, nullptr)) && var.vt == VT_BSTR) {
-						const CString offset_ids(var.bstrVal);
-						std::list<CString> list;
-						Explode(offset_ids, list, L',');
-						for (const auto& str : list) {
-							const int value = _wtoi(str);
-							m_stereo_subtitle_offset_ids.emplace_back(value);
-						}
-					}
-				}
-
-				m_pSS = pBF;
-			}
-		}
+		m_pOuterEVR->QueryInterface(IID_PPV_ARGS(&pBF));
+		ReadStereoProperties(pBF);
 	}
 
 	return hr;
@@ -1939,6 +1886,9 @@ void CEVRAllocatorPresenter::RenderThread()
 		UNREFERENCED_PARAMETER(llPerf);
 		dwObject = WaitForMultipleObjects(std::size(hEvts), hEvts, FALSE, std::max(NextSleepTime < 0 ? 1 : NextSleepTime, 0));
 		if (m_hEvtRenegotiate) {
+			// ResizeDevice() takes the presenter lock before m_RenderLock. Do the
+			// same here because RenegotiateMediaType() enters InitializeDevice().
+			CAutoLock lock(this);
 			CAutoLock Lock(&m_csExternalMixerLock);
 			CAutoLock cRenderLock(&m_RenderLock);
 			RenegotiateMediaType();
@@ -1962,15 +1912,15 @@ void CEVRAllocatorPresenter::RenderThread()
 				TRACE_EVR("EVR: Flush done!\n");
 				break;
 			case WAIT_OBJECT_0 + 2: // NewSegment
-				{
-					std::unique_lock<std::mutex> lock(m_mutexOffsetQueue);
-					m_mediaOffsetQueue.clear();
-				}
+				ClearMediaOffsets();
 				TRACE_EVR("EVR: NewSegment\n");
 				break;
 			case WAIT_TIMEOUT :
 				if (m_LastSetOutputRange != -1 && m_LastSetOutputRange != m_ExtraSets.iEVROutputRange) {
 					{
+						// FlushSamples() and RenegotiateMediaType() both acquire the
+						// presenter lock internally, so establish that order first.
+						CAutoLock lock(this);
 						CAutoLock Lock(&m_csExternalMixerLock);
 						CAutoLock cRenderLock(&m_RenderLock);
 						FlushSamples();

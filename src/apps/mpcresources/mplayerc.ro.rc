@@ -100,13 +100,13 @@ BEGIN
     COMBOBOX        IDC_COMBO12,10,204,40,50,CBS_DROPDOWNLIST | CBS_SORT | WS_DISABLED | WS_VSCROLL | WS_TABSTOP
     COMBOBOX        IDC_COMBO11,52,204,65,50,CBS_DROPDOWNLIST | CBS_SORT | WS_DISABLED | WS_VSCROLL | WS_TABSTOP
     CONTROL         "",IDC_STATIC,"Static",SS_ETCHEDHORZ,10,219,110,1
-    LTEXT           "Preîncăr. V/A:",IDC_STATIC,10,223,45,8
+    LTEXT           "Preînc. V/A:",IDC_STATIC,10,223,45,8
     EDITTEXT        IDC_EDIT5,59,221,28,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
     EDITTEXT        IDC_EDIT6,89,221,28,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
     CONTROL         "",IDC_STATIC,"Static",SS_ETCHEDHORZ,10,236,110,1
     EDITTEXT        IDC_EDIT4,10,239,91,13,ES_AUTOHSCROLL | ES_READONLY
     PUSHBUTTON      "...",IDC_BUTTON3,103,239,14,13
-    CONTROL         "Audio către wav",IDC_CHECK5,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,272,65,9
+    CONTROL         "Sunet către wav",IDC_CHECK5,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,272,65,9
     PUSHBUTTON      "Înregistrează",IDC_BUTTON2,75,270,45,13,WS_DISABLED | WS_GROUP
     COMBOBOX        IDC_COMBO14,10,254,107,18,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 END
@@ -180,7 +180,7 @@ END
 
 IDD_GOTO_DLG DIALOGEX 0, 0, 186, 120
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Mergi la..."
+CAPTION "Mergi la (Du-te la)..."
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     LTEXT           "Introdu un cod de timp folosind formatul [hh:]mm:ss.ms ([oo:]mm:ss.ms) pentru a sări la un timp specificat. Nu e nevoie să introduci separatorii în mod explicit.",IDC_STATIC,5,5,173,27
@@ -270,9 +270,9 @@ BEGIN
     LTEXT           "Caută textul barei",IDC_STATIC,10,107,100,8
     COMBOBOX        IDC_COMBO2,10,118,109,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     GROUPBOX        "Locația setărilor",IDC_STATIC,5,135,115,55
-    CONTROL         "Registrul din Windows",IDC_RADIO4,"Button",BS_AUTORADIOBUTTON | BS_TOP | WS_GROUP,10,148,106,10
-    CONTROL         "Profilul utilizatorului",IDC_RADIO5,"Button",BS_AUTORADIOBUTTON | BS_TOP,10,161,106,10
-    CONTROL         "Dosarul (Folderul) playerului",IDC_RADIO6,"Button",BS_AUTORADIOBUTTON | BS_TOP,10,175,106,10
+    CONTROL         "Regiștrii din Windows",IDC_RADIO4,"Button",BS_AUTORADIOBUTTON | BS_TOP | WS_GROUP,10,148,106,10
+    CONTROL         "Profilul utilizatorului",IDC_RADIO5,"Button",BS_AUTORADIOBUTTON | BS_TOP,10,162,106,10
+    CONTROL         "Dosarul (Folderul) playerului",IDC_RADIO6,"Button",BS_AUTORADIOBUTTON | BS_TOP,10,176,106,10
     GROUPBOX        "Istoric",IDC_STATIC,124,5,167,128,WS_GROUP
     CONTROL         "Ține un istoric al ultimelor fișiere deschise",IDC_CHECK1,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,129,17,156,9
@@ -290,9 +290,9 @@ BEGIN
     CONTROL         "Afișează titlul pentru adresa URL în fișierele recente",IDC_CHECK4,
                     "Button",BS_AUTOCHECKBOX | BS_TOP | BS_MULTILINE | WS_TABSTOP,129,112,156,17
     GROUPBOX        "Altele",IDC_STATIC,124,135,167,55,WS_GROUP
-    CONTROL         "Pictogramă în zona de notificare",IDC_CHECK3,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,129,147,156,9
-    CONTROL         "Dezactivează meniul „Deschide discul”",IDC_CHECK10,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,129,159,156,9
-    CONTROL         "Prioritatea procesării peste cea normală",IDC_CHECK9,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,129,171,156,9
+    CONTROL         "Pictogramă în zona de notificare",IDC_CHECK3,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,129,148,156,9
+    CONTROL         "Dezactivează meniul „Deschide discul”",IDC_CHECK10,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,129,160,156,9
+    CONTROL         "Prioritatea procesării peste cea normală",IDC_CHECK9,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,129,172,156,9
     GROUPBOX        "Întreruperi de rețea",IDC_STATIC,124,191,167,41,WS_GROUP
     LTEXT           "Conexiune:",IDC_STATIC,129,202,96,8
     EDITTEXT        IDC_EDIT2,230,200,29,13,ES_RIGHT | ES_AUTOHSCROLL | ES_NUMBER
@@ -331,8 +331,8 @@ BEGIN
     GROUPBOX        "Redare",IDC_STATIC,5,5,129,60
     CONTROL         "Redă (de)",IDC_RADIO1,"Button",BS_AUTORADIOBUTTON | WS_GROUP,10,17,55,10
     CONTROL         "Repetă la nesfârșit",IDC_RADIO2,"Button",BS_AUTORADIOBUTTON,10,32,116,8
-    EDITTEXT        IDC_EDIT1,65,15,20,13,ES_AUTOHSCROLL | ES_NUMBER | WS_GROUP
-    LTEXT           "dată/(de) ori",IDC_STATIC1,90,17,40,8
+    EDITTEXT        IDC_EDIT1,65,17,20,13,ES_AUTOHSCROLL | ES_NUMBER | WS_GROUP
+    LTEXT           "dată/(de) ori",IDC_STATIC1,90,18,40,8
     CONTROL         "Derulează la început la terminarea redării",IDC_CHECK1,"Button",BS_AUTOCHECKBOX | BS_TOP | BS_MULTILINE | WS_TABSTOP,10,45,116,18
     GROUPBOX        "Control (Comandă)",IDC_STATIC,5,67,286,54
     LTEXT           "Pasul de volum:",IDC_STATIC,10,79,108,8
@@ -417,7 +417,7 @@ BEGIN
     CONTROL         "CD Audio",IDC_CHECK3,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,61,241,47,9
     GROUPBOX        "Meniul contextual pentru Explorator (pentru Explorer)",IDC_STATIC,117,217,118,24
     CONTROL         "Directoare",IDC_CHECK6,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,122,229,50,9
-    CONTROL         "Fișier(e)",IDC_CHECK7,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,176,229,55,9
+    CONTROL         "Fișier (Fișiere)",IDC_CHECK7,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,176,229,55,9
 END
 
 IDD_PPAGEINTERFACE DIALOGEX 0, 0, 296, 264
@@ -426,10 +426,10 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     GROUPBOX        "",IDC_STATIC,7,5,282,105
     CONTROL         "Folosește tema „întunecată” (în mod implicit)",IDC_CHECK3,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,5,114,9,WS_EX_TRANSPARENT
-    LTEXT           "Luminozitate: ",IDC_STATIC1,14,19,46,8,0,WS_EX_TRANSPARENT
+    LTEXT           "Luminozitatea:",IDC_STATIC1,14,19,46,8,0,WS_EX_TRANSPARENT
     CONTROL         "",IDC_SLIDER1,"msctls_trackbar32",TBS_BOTH | TBS_NOTICKS | TBS_TOOLTIPS | WS_TABSTOP | 0x400,58,19,165,12
-    LTEXT           "Setarea culorii indicatorului de sunet:",IDC_STATIC2,14,31,165,8
-    LTEXT           "Umplere:",IDC_STATIC_CLRFACE,14,43,46,8,0,WS_EX_TRANSPARENT
+    LTEXT           "Culorile indicatorului de volum:",IDC_STATIC2,14,31,165,8
+    LTEXT           "Umplerea:",IDC_STATIC_CLRFACE,14,43,46,8,0,WS_EX_TRANSPARENT
     PUSHBUTTON      "B",IDC_BUTTON_CLRFACE,64,41,20,14
     LTEXT           "Fundalul:",IDC_STATIC_CLROUTLINE,94,43,44,8,0,WS_EX_TRANSPARENT
     PUSHBUTTON      "O",IDC_BUTTON_CLROUTLINE,140,41,20,14
@@ -441,14 +441,13 @@ BEGIN
     CONTROL         "",IDC_SLIDER3,"msctls_trackbar32",TBS_BOTH | TBS_NOTICKS | TBS_TOOLTIPS | WS_TABSTOP | 0x400,233,34,53,12
     CONTROL         "",IDC_SLIDER4,"msctls_trackbar32",TBS_BOTH | TBS_NOTICKS | TBS_TOOLTIPS | WS_TABSTOP | 0x400,233,49,53,12
     CONTROL         "Activează meniul întunecat",IDC_CHECK4,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,59,147,9,WS_EX_TRANSPARENT
-    CONTROL         "Folosește efectul fundalului estompat (pentru Windows 10 și versiunile mai noi)",IDC_CHECK7,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,21,71,265,9,WS_EX_TRANSPARENT
-    CONTROL         "Activează titlul întunecat (pentru Windows 10 și versiunile ulterioare)",IDC_CHECK5,
+    CONTROL         "Activează titlul întunecat (pentru Windows 10 sau versiunile mai noi)",IDC_CHECK5,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,83,238,9,WS_EX_TRANSPARENT
     LTEXT           "Dimensiunea controalelor:",IDC_STATIC8,14,96,99,8
     COMBOBOX        IDC_CONTROLS_SIZE_COMBO,116,95,28,64,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "Activează casetele de dialog întunecate (pt. Windows 10 sau v. mai noi)",IDC_CHECK_DARKDIALOGS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,71,238,9,WS_EX_TRANSPARENT
     GROUPBOX        "",IDC_STATIC,7,112,282,91
-    CONTROL         "Folosește un indiciu de timp:",IDC_CHECK8,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,121,152,9
+    CONTROL         "Folosește indiciile de timp:",IDC_CHECK8,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,121,152,9
     COMBOBOX        IDC_COMBO3,170,119,115,64,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     CONTROL         "Folosește previzualizarea în căutare",IDC_CHECK_PRV,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,135,224,9
     LTEXT           "Dimensiunea raportată la lățimea ecranului:",IDC_STATIC6,24,149,138,8
@@ -456,12 +455,12 @@ BEGIN
     LTEXT           "%",IDC_STATIC7,194,149,10,8
     COMBOBOX        IDC_COMBO4,207,148,42,64,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     CONTROL         "Online",IDC_CHECK6,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,241,135,47,9,WS_EX_TRANSPARENT
-    CONTROL         "Arată semne pentru capitole în bara de căutare",IDC_CHECK_CHM,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,161,182,9
+    CONTROL         "Afișează semnele pentru capitole în bara de căutare",IDC_CHECK_CHM,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,161,182,9
     CONTROL         "Folosește bara pentru sărituri",IDC_CHECK_FLYBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,174,182,9
     LTEXT           "Dimensiunea scrisului (fontului) listei de redare:",IDC_STATIC,13,187,110,8
     EDITTEXT        IDC_EDIT2,127,185,25,13,ES_RIGHT | ES_AUTOHSCROLL | ES_NUMBER
     LTEXT           "%",IDC_STATIC,154,187,10,8
-    CONTROL         "Folosește funcțiile din bara de activități din Windows 7 (și versiunile ulterioare).",IDC_CHECK_WIN7,
+    CONTROL         "Folosește funcțiile din bara de activități din Windows 7 (și din versiunile mai noi).",IDC_CHECK_WIN7,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,206,270,11
 END
 
@@ -505,7 +504,7 @@ BEGIN
     CTEXT           "×",IDC_STATIC,162,45,8,8
     EDITTEXT        IDC_EDIT2,172,43,28,13,ES_RIGHT | ES_AUTOHSCROLL | ES_NUMBER
     PUSHBUTTON      "Mărimea actuală",IDC_BUTTON1,204,42,64,14
-    GROUPBOX        "După pornirea listei de redare (playlistului)",IDC_STATIC,5,76,286,68
+    GROUPBOX        "După pornirea listei de redare (După pornirea playlistului)",IDC_STATIC,5,76,286,68
     CONTROL         "nu o schimba",IDC_RADIO5,"Button",BS_AUTORADIOBUTTON | WS_GROUP,10,87,64,10
     CONTROL         "scalează la mărimea videoclipului",IDC_RADIO6,"Button",BS_AUTORADIOBUTTON,10,101,115,10
     CONTROL         "potrivește fereastra pe ecran",IDC_RADIO7,"Button",BS_AUTORADIOBUTTON,10,116,123,10
@@ -833,9 +832,9 @@ BEGIN
     LISTBOX         IDC_LIST1,5,41,210,200,LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
     LISTBOX         IDC_LIST2,5,41,210,200,LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
     LISTBOX         IDC_LIST3,5,41,210,200,LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
-    PUSHBUTTON      "Configurația\ndespicătorului (splitter-ului) AVI",IDC_BUTTON5,220,41,70,30,BS_MULTILINE
-    PUSHBUTTON      "Configurația\ndespicătorului (splitter-ului) MPEG",IDC_BUTTON1,220,76,70,30,BS_MULTILINE
-    PUSHBUTTON      "Configurația\ndespicătorului (splitter-ului) Matroska",IDC_BUTTON6,220,111,70,30,BS_MULTILINE
+    PUSHBUTTON      "Configurația\nseparatorului (splitter-ului) AVI",IDC_BUTTON5,220,41,70,30,BS_MULTILINE
+    PUSHBUTTON      "Configurația\nseparatorului (splitter-ului) MPEG",IDC_BUTTON1,220,76,70,30,BS_MULTILINE
+    PUSHBUTTON      "Configurația\nseparatorului (splitter-ului) Matroska",IDC_BUTTON6,220,111,70,30,BS_MULTILINE
     PUSHBUTTON      "Configurația\ncititorului CDDA",IDC_BUTTON8,220,146,70,30,BS_MULTILINE
     PUSHBUTTON      "Configurația\ncititorului VTS(IFO)",IDC_BUTTON7,220,181,70,30,BS_MULTILINE
     PUSHBUTTON      "Configurația\ndecodorului video",IDC_BUTTON2,220,41,70,30,BS_MULTILINE
@@ -1747,7 +1746,7 @@ BEGIN
         MENUITEM "R&edă/Pune pe pauză (Întrerupe)",            ID_PLAY_PLAYPAUSE
         MENUITEM "&Oprește",                 ID_PLAY_STOP
         MENUITEM "Pas de cad&ru",            ID_PLAY_FRAMESTEP
-        MENUITEM "&Mergi la...",             ID_PLAY_GOTO
+        MENUITEM "&Mergi la (Du-te la)...",             ID_PLAY_GOTO
         POPUP "&Repetă"
         BEGIN
             MENUITEM "La nesfârșit (&Pentru totdeauna)", ID_REPEAT_FOREVER
@@ -2015,7 +2014,7 @@ BEGIN
             MENUITEM "R&edă/Pune pe pauză (Întrerupe)",            ID_PLAY_PLAYPAUSE
             MENUITEM "&Oprește",                 ID_PLAY_STOP
             MENUITEM "Pas de cad&ru",            ID_PLAY_FRAMESTEP
-            MENUITEM "&Mergi la...",             ID_PLAY_GOTO
+            MENUITEM "&Mergi la (Du-te la)...",             ID_PLAY_GOTO
             POPUP "&Repetă"
             BEGIN
                 MENUITEM "La nesfârșit (Pentru &totdeauna)", ID_REPEAT_FOREVER
@@ -2164,8 +2163,8 @@ IDR_POPUP_NAVIGATE MENU
 BEGIN
     POPUP ""
     BEGIN
-        MENUITEM "&Precedentul",            ID_NAVIGATE_SKIPBACK
-        MENUITEM "&Următorul",              ID_NAVIGATE_SKIPFORWARD
+        MENUITEM "Fișierul anterior (Fișierul &precedent)",            ID_NAVIGATE_SKIPBACK
+        MENUITEM "Fișierul &următor",              ID_NAVIGATE_SKIPFORWARD
         MENUITEM "&Sari la...",                 ID_SUBMENU_JUMPTO
         MENUITEM SEPARATOR
         MENUITEM "Meniul pentru titluri",                 ID_NAVIGATE_TITLEMENU
@@ -2369,9 +2368,9 @@ STRINGTABLE
 BEGIN
     IDS_STATSBAR_SYNC_OFFSET "Sincronizează decalajele"
     IDS_STATSBAR_SYNC_OFFSET_FORMAT "avg (media de): %d (de) ms, dev: %d (de) ms"
-    IDS_STATSBAR_JITTER     "Mișcare ușor neregulată (jitter/frământare)"
+    IDS_STATSBAR_JITTER     "Jitter (Fluctuații ale cadrelor)"
     IDS_STATSBAR_BITRATE    "Rata de biți"
-    IDS_STATSBAR_BITRATE_AVG_CUR " (avg/cur)"
+    IDS_STATSBAR_BITRATE_AVG_CUR " (medie/actuală)"
     IDS_AUTOPLAY_PLAYBDMOVIE "Redă discul Blu-ray"
     IDS_TEXTBAR_NOTHING     "Nimic"
     IDS_TEXTBAR_FILENANE    "Numele fișierului (altfel, titlul sau URL-ul)"
@@ -2391,14 +2390,14 @@ STRINGTABLE
 BEGIN
     IDS_PLAYLIST_ADD_EXPLORER "Tipul de explorator"
     IDS_PLAYLIST_RENAME_CURRENT "Redenumește lista de redare (playlist-ul)"
-    IDS_PLAYLIST_DELETE_CURRENT "Șterge lista de redare (playlist-ul)"
+    IDS_PLAYLIST_DELETE_CURRENT "Șterge lista de redare (Șterge playlist-ul)"
     IDS_PLAYLIST_NAME       "Listă de redare (Playlist)"
     IDS_PLAYLIST_EXPLORER_NAME "Explorator (Explorer)"
     IDS_PLAYLIST_OPEN       "&Deschide"
     IDS_PLAYLIST_ADD        "A&daugă"
     IDS_PLAYLIST_REMOVE     "&Elimină"
-    IDS_PLAYLIST_DELETE     "&Șterge și aruncă în Coșul de gunoi (Coșul de reciclare)"
-    IDS_PLAYLIST_DELETE_QUESTION  "Ești sigur(ă) că vrei să ștergi fișierul(ele) și să le arunci în Coșul de gunoi (Coșul de reciclare)?"
+    IDS_PLAYLIST_DELETE     "&Șterge și aruncă în Coșul de gunoi (în Coșul de reciclare)"
+    IDS_PLAYLIST_DELETE_QUESTION  "Ești sigur(ă) că vrei să ștergi fișierul (fișierele) și să le arunci în Coșul de gunoi (în Coșul de reciclare)?"
     IDS_PLAYLIST_CLEAR      "Ș&terge"
     IDS_PLAYLIST_REMOVEMISSINGFILES "Șterge fișierele lipsă"
 END
@@ -2545,7 +2544,7 @@ BEGIN
     IDS_AG_SUBDELAY_DEC     "Întârzie subtitrarea -"
     IDS_AG_SUBDELAY_INC     "Întârzie subtitrarea +"
     IDS_FILE_SAVE_THUMBNAILS "Salvează miniaturi"
-    IDS_OSD_TEST            "Test pentru OSD (On Screen Diplay / Afișare pe ecran)"
+    IDS_OSD_TEST            "Test pentru OSD (Test pentru On Screen Diplay / Test pentru afișarea pe ecran)"
     IDS_ADDITIONAL_AUDIO_PATHS ".\\fandub;"
 END
 
@@ -2614,14 +2613,15 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_PPAGE_OUTPUT_MPCVR  "Randorul video MPC (MPC Video Renderer)"
-    IDS_PPAGE_OUTPUT_EVR    "Randorul video îmbunătăţit - EVR"
+    IDS_PPAGE_OUTPUT_EVR    "Randorul video îmbunătăţit (Enhanced Video Renderer) - EVR"
     IDS_PPAGE_OUTPUT_EVR_CUSTOM "Randorul video îmbunătăţit (cu prezentator personalizat) - EVR (CP)"
-    IDS_PPAGE_OUTPUT_DXR    "Randorul video Haali"
+    IDS_PPAGE_OUTPUT_SYNC   "Randorul/Motorul de randare (de sincronizare) Sync"
+    IDS_PPAGE_OUTPUT_MPCVR  "Randorul video MPC (MPC Video Renderer)"
+    IDS_PPAGE_OUTPUT_DXR    "Randorul video Haali (Motorul de randare video Haali)"
+    IDS_PPAGE_OUTPUT_MADVR  "madVR"
+    IDS_PPAGE_OUTPUT_FRANKY "FrankyRenderer"
     IDS_PPAGE_OUTPUT_NULL_ANY "Null (orice)"
     IDS_PPAGE_OUTPUT_NULL_UNCOMP "Null (necompresat)"
-    IDS_PPAGE_OUTPUT_MADVR  "madVR"
-    IDS_PPAGE_OUTPUT_SYNC   "Randorul (de sincronizare) Sync"
     IDS_PPAGE_OUTPUT_UNAVAILABLEMSG "Randorul selectat nu este instalat."
     IDS_REND_NOT_AVAILABLE  "**indisponibil**"
 END
@@ -2838,8 +2838,8 @@ STRINGTABLE
 BEGIN
     IDS_OSD_ZOOM_AUTO       "Scalare: Automată"
     IDS_CUSTOM_CHANNEL_MAPPING "Comută repartizarea particularizată a canalelor"
-    IDS_OSD_CUSTOM_CH_MAPPING_ON "Repartizare particularizată a canalelor: Pornită"
-    IDS_OSD_CUSTOM_CH_MAPPING_OFF "Repartizare particularizată a canalelor: Oprită"
+    IDS_OSD_CUSTOM_CH_MAPPING_ON "Repartizarea particularizată a canalelor: Pornită"
+    IDS_OSD_CUSTOM_CH_MAPPING_OFF "Repartizarea particularizată a canalelor: Oprită"
     IDS_TOGGLE_AUTOVOLUMECONTROL "Comută controlul automat al volumului"
     IDS_OSD_AUTOVOLUMECONTROL_ON "Controlul volumului automat: Pornit"
     IDS_OSD_AUTOVOLUMECONTROL_OFF "Controlul automat al volumului: Oprit"
@@ -2865,7 +2865,7 @@ BEGIN
     IDS_AG_STOP             "Oprește"
     IDS_AG_FRAMESTEP        "Deplasează cu un cadru"
     IDS_AG_FRAMESTEP_BACK   "Deplasează-te cu un cadru înapoi"
-    IDS_AG_GO_TO            "Mergi la"
+    IDS_AG_GO_TO            "Mergi la (Du-te la)"
     IDS_AG_INCREASE_RATE    "Mărește rata de redare (Crește viteza)"
 END
 
@@ -2923,9 +2923,9 @@ BEGIN
     IDS_AG_JUMP_FORWARD_K   "Sari înainte (cadru cheie)"
     IDS_AG_JUMP_BACKWARD_K  "Sari înapoi (cadru cheie)"
     IDS_AG_NEXT             "Următorul"
-    IDS_AG_PREVIOUS         "Precedentul"
+    IDS_AG_PREVIOUS         "Anteriorul"
     IDS_AG_NEXT_FILE        "Fișierul următor"
-    IDS_AG_PREVIOUS_FILE    "Fișierul precedent"
+    IDS_AG_PREVIOUS_FILE    "Fișierul anterior"
 END
 
 STRINGTABLE
@@ -3005,13 +3005,13 @@ BEGIN
     IDS_AG_MENU_FILTERS     "Meniul pentru Filtre"
     IDS_AG_OPTIONS          "Opțiuni"
     IDS_AG_NEXT_AUDIO       "Următorul fișier audio"
-    IDS_AG_PREV_AUDIO       "Fișierul audio precedent"
+    IDS_AG_PREV_AUDIO       "Fișierul audio anterior"
 END
 
 STRINGTABLE
 BEGIN
     IDS_AG_NEXT_SUBTITLE    "Următoarea subtitrare"
-    IDS_AG_PREV_SUBTITLE    "Subtitrarea precedentă"
+    IDS_AG_PREV_SUBTITLE    "Subtitrarea anterioară"
     IDS_AG_SUBTITLE_ONOFF   "Activează/Dezactivează subtitrările"
     IDS_AG_SUBTITLE_RELOAD  "Reîncarcă subtitrările"
     IDS_AG_NEXT_VIDEO       "Următorul fișier video (videoclip) / Unghiul DVD-ului"
@@ -3019,18 +3019,18 @@ BEGIN
     IDS_REPEAT_FOREVER      "Repetă la nesfârșit (Repetă pentru totdeauna)"
     IDS_REPEAT_FOREVER_OFF  "Repetă la nesfârșit (Repetă pentru totdeauna): Oprit"
     IDS_REPEAT_FOREVER_ON   "Repetă la nesfârșit (Repetă pentru totdeauna): Pornit"
-    IDS_MPLAYERC_98         "OSD: Timpul rămas"
+    IDS_MPLAYERC_98         "OSD (On Screen Diplay / Afișare pe ecran): Timpul rămas"
 END
 
 STRINGTABLE
 BEGIN
-    IDS_AG_OSD_LOCAL_TIME   "OSD: ora locală"
-    IDS_AG_OSD_FILE_NAME    "OSD: numele fișierului"
+    IDS_AG_OSD_LOCAL_TIME   "OSD (On Screen Diplay / Afișare pe ecran): ora locală"
+    IDS_AG_OSD_FILE_NAME    "OSD (On Screen Diplay / Afișare pe ecran): numele fișierului"
 END
 
 STRINGTABLE
 BEGIN
-    IDS_MPLAYERC_99         "Comută în modul ecran complet exclusiv (pe tot ecranul exclusiv)"
+    IDS_MPLAYERC_99         "Comută în modul ecran complet exclusiv (Comută pe tot ecranul exclusiv)"
     IDS_MPLAYERC_100        "Mergi la subtitrarea anterioară"
     IDS_MPLAYERC_101        "Mergi la subtitrarea următoare"
     IDS_MPLAYERC_102        "Deplasează subtitrarea la stânga"
@@ -3127,7 +3127,7 @@ BEGIN
     IDS_PROPSHEET_FILE_IMAGE "Imaginea %hs"
     IDS_PROPSHEET_FILE_FONT "Fontul (Scrisul) %hs"
     IDS_AUDIOWINDOW_NONE    "nu schimba dimensiunea ferestrei"
-    IDS_AUDIOWINDOW_COVER   "afișează arta albumului / pozele de pe copertă"
+    IDS_AUDIOWINDOW_COVER   "afișează ilustrația de pe coperta albumului"
     IDS_AUDIOWINDOW_HIDE    "ascunde zona video"
     IDS_ADDTOPLS_FROMDIR_NONE "nimic"
 END
@@ -3177,8 +3177,8 @@ BEGIN
     IDS_MAINFRM_37          ", Total: %d, Pierdute: %d"
     IDS_MAINFRM_38          ", Mărime: %I64d (de) KB (KO)"
     IDS_MAINFRM_39          ", Mărime: %I64d (de) MB (MO)"
-    IDS_MAINFRM_40          ", Liberă: %I64d (de) KB (KO)"
-    IDS_MAINFRM_41          ", Liberă: %I64d (de) MB (MO)"
+    IDS_MAINFRM_40          ", Spațiu liber: %I64d (de) KB (KO)"
+    IDS_MAINFRM_41          ", Spațiu liber: %I64d (de) MB (MO)"
     IDS_MAINFRM_42          ", Preîncărcări pentru V/A (Video/Audio) libere: %03d/%03d"
     IDS_AG_ERROR            "Eroare"
     IDS_SUBTITLE_STREAM_OFF "Subtitrări: Oprite"
@@ -3303,13 +3303,14 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_DESC_NULLVR_ANY     "Se conectează la orice mediu de tip video și mostrele video nu vor fi trimise niciunde. Folosește-l atunci când nu ai nevoie de afișarea video și vrei să salvezi procesorul de la o muncă inutilă."
-    IDS_DESC_NULLVR_UNCOMP  "La fel ca randorul normal Null, dar acesta se va conecta doar la tipurile necomprimate."
     IDS_DESC_EVR            "Randor video cu suport pentru decodare (decodificare) hardware."
     IDS_DESC_EVR_CP         "La fel ca EVR, dar cu modul Alocator-Prezentator (Allocator-Presenter) pentru subtitrare și postprocesare."
-    IDS_DESC_MADVR          "Randor de calitate ridicată, necesită un GPU (o placă video/grafică) ce suportă D3D9 sau o versiune mai nouă."
     IDS_DESC_EVR_SYNC       "La fel ca EVR (CP), dar oferă mai multe opțiuni pentru a sincroniza rata de cadre video cu rata de reîmprospătare a afișajului pentru a elimina cadrele video sărite sau duplicate."
-    IDS_DESC_MPC_VR         "Randor video cu suport pentru Direct3D 11."
+    IDS_DESC_MPC_VR         "Randor video (Motor de randare video) cu suport pentru Direct3D 11."
+    IDS_DESC_MADVR          "Randor de calitate ridicată, necesită un GPU (o placă video/grafică) ce suportă D3D9 sau o versiune mai nouă."
+    IDS_DESC_FRANKY_VR      "Randor (Motor de randare) bazat pe libplacebo."
+    IDS_DESC_NULLVR_ANY     "Se conectează la orice mediu de tip video și mostrele video nu vor fi trimise niciunde. Folosește-l atunci când nu ai nevoie de afișarea video și vrei să salvezi procesorul de la o muncă inutilă."
+    IDS_DESC_NULLVR_UNCOMP  "La fel ca randorul normal Null, dar acesta se va conecta doar la tipurile necomprimate."
 END
 
 STRINGTABLE
@@ -3384,9 +3385,9 @@ STRINGTABLE
 BEGIN
     IDS_MPEGSPLITTER_SUB_FORCING "Încarcă forțat toate subtitrările"
     IDS_MPEGSPLITTER_LANG_ORDER "Ordinea limbilor pentru audio:"
-    IDS_MPEGSPLITTER_SUB_ORDER "Ordinea limbilor pentru subtitrare:"
+    IDS_MPEGSPLITTER_SUB_ORDER "Ordinea limbilor pentru subtitrări:"
     IDS_MPEGSPLITTER_TRUEHD_OUTPUT "Ieşire pentru fluxuri TrueHD + AC-3"
-    IDS_MPEGSPLITTER_SUB_EMPTY_PIN "Ieșirea pinului de subtitrare să fie liberă"
+    IDS_MPEGSPLITTER_SUB_EMPTY_PIN "Ieșirea pinului pentru subtitrări să fie liberă"
     IDS_MPEGSPLITTER_SUPPORT_MVC "Suportă extensia 3D MVC"
 END
 
@@ -3888,9 +3889,9 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_MOUSE_CLICK_MIDDLE  "Clic din mijloc"
-    IDS_MOUSE_CLICK_X1      "Clic pe butonul lateral 1 (Clic X1)"
-    IDS_MOUSE_CLICK_X2      "Clic pe butonul lateral 2 (Clic X2)"
+    IDS_MOUSE_CLICK_MIDDLE  "Clic pe butonul din mijloc"
+    IDS_MOUSE_CLICK_X1      "Clic pe butonul lateral 1 (Clic pe X1)"
+    IDS_MOUSE_CLICK_X2      "Clic pe butonul lateral 2 (Clic pe X2)"
     IDS_MOUSE_WHEEL_UP      "Rotița în sus"
     IDS_MOUSE_WHEEL_DOWN    "Rotița în jos"
     IDS_MOUSE_WHEEL_LEFT    "Rotița în stânga"

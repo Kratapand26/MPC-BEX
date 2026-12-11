@@ -854,8 +854,9 @@
 #define IDC_RESETDEVICE                 10871
 #define IDC_RESTORERESCHECK             10872
 #define IDC_CHECK_WIN7                  10873
-#define IDC_COMBOCUSTOMSPEED            10874
-#define IDC_COMBODIALOGUEENHANCE        10875
+#define IDC_CHECK_DARKDIALOGS           10874
+#define IDC_COMBOCUSTOMSPEED            10875
+#define IDC_COMBODIALOGUEENHANCE        10876
 //
 // 11000...13999 are reserved
 //
@@ -1002,14 +1003,15 @@
 #define IDS_OSD_TEST                    24007
 #define IDS_ADDITIONAL_AUDIO_PATHS      24010
 #define IDS_BLOCK_EXTERNAL_VR           31000
-#define IDS_DESC_HAALI_VR               31007
-#define IDS_DESC_NULLVR_ANY             31008
-#define IDS_DESC_NULLVR_UNCOMP          31009
-#define IDS_DESC_EVR                    31010
-#define IDS_DESC_EVR_CP                 31011
-#define IDS_DESC_MADVR                  31012
-#define IDS_DESC_EVR_SYNC               31013
-#define IDS_DESC_MPC_VR                 31014
+#define IDS_DESC_EVR                    31002
+#define IDS_DESC_EVR_CP                 31003
+#define IDS_DESC_EVR_SYNC               31004
+#define IDS_DESC_MPC_VR                 31005
+#define IDS_DESC_HAALI_VR               31006
+#define IDS_DESC_MADVR                  31007
+#define IDS_DESC_FRANKY_VR              31008
+#define IDS_DESC_NULLVR_ANY             31010
+#define IDS_DESC_NULLVR_UNCOMP          31011
 #define IDS_CMD_USAGE                   32700
 #define IDS_CMD_PATHNAME                32701
 #define IDS_CMD_HELP                    32702
@@ -1781,14 +1783,15 @@
 #define IDS_MOUSE_ACTION                41710
 #define IDS_MOUSE_COMMAND               41711
 #define IDS_MOUSE_RIGHT_BUTTON          41712
+#define IDS_PPAGE_OUTPUT_EVR            42002
+#define IDS_PPAGE_OUTPUT_EVR_CUSTOM     42003
+#define IDS_PPAGE_OUTPUT_SYNC           42004
 #define IDS_PPAGE_OUTPUT_MPCVR          42005
-#define IDS_PPAGE_OUTPUT_EVR            42007
-#define IDS_PPAGE_OUTPUT_EVR_CUSTOM     42008
-#define IDS_PPAGE_OUTPUT_DXR            42009
+#define IDS_PPAGE_OUTPUT_DXR            42006
+#define IDS_PPAGE_OUTPUT_MADVR          42007
+#define IDS_PPAGE_OUTPUT_FRANKY         42008
 #define IDS_PPAGE_OUTPUT_NULL_ANY       42010
 #define IDS_PPAGE_OUTPUT_NULL_UNCOMP    42011
-#define IDS_PPAGE_OUTPUT_MADVR          42012
-#define IDS_PPAGE_OUTPUT_SYNC           42013
 #define IDS_PPAGE_OUTPUT_UNAVAILABLEMSG 42014
 #define IDS_REND_NOT_AVAILABLE          42015
 #define IDS_REND_NOT_INSTALLED          42016

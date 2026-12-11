@@ -298,7 +298,7 @@ BEGIN DIALOGEX IDD_PPAGEFULLSCREEN LINES 34
 32		"استعادة الدقة بعد الإغلاق"
 END
 
-BEGIN DIALOGEX IDD_PPAGEINTERFACE LINES 44
+BEGIN DIALOGEX IDD_PPAGEINTERFACE LINES 43
 6		"استخدام المظهر الداكن (افتراضي)"
 7		"السطوع:"
 9		"ضبط لون مؤشر الصوت:"
@@ -311,17 +311,17 @@ BEGIN DIALOGEX IDD_PPAGEINTERFACE LINES 44
 16		"أخضر:"
 17		"أزرق:"
 21		"استخدام القائمة الداكنة"
-22		"استخدام تأثير Blur Behind (Windows 10 والإصدارات الأحدث)"
-24		"استخدام شريط العنوان الداكن (Windows 10 والإصدارات الأحدث)"
-26		"حجم عناصر التحكم:"
-29		"استخدام تلميح الوقت:"
-31		"استخدام المعاينة في البحث"
-32		"الحجم بالنسبة لعرض الشاشة:"
-36		"متصل"
-37		"استخدام علامة الفصول"
-38		"استخدام الشريط الطائر"
-39		"حجم خط قائمة التشغيل:"
-42		"استخدام ميزات شريط مهام Windows 7 (والإصدارات الأحدث)"
+22		"استخدام شريط العنوان الداكن (Windows 10 والإصدارات الأحدث)"
+24		"حجم عناصر التحكم:"
+26		"Enable dark dialogs (Windows 10 or later)"
+28		"استخدام تلميح الوقت:"
+30		"استخدام المعاينة في البحث"
+31		"الحجم بالنسبة لعرض الشاشة:"
+35		"متصل"
+36		"استخدام علامة الفصول"
+37		"استخدام الشريط الطائر"
+38		"حجم خط قائمة التشغيل:"
+41		"استخدام ميزات شريط مهام Windows 7 (والإصدارات الأحدث)"
 END
 
 BEGIN DIALOGEX IDD_PPAGEINTERNALFILTERS LINES 22
@@ -1461,6 +1461,7 @@ STRING IDS_CUSTOM_CHANNEL_MAPPING		"تمكين توزيع القنوات الم�
 STRING IDS_DESC_EVR		"محرك عرض الفيديو مع دعم فك التشفير بالأجهزة."
 STRING IDS_DESC_EVR_CP		"مطابق لـ EVR، ولكن مع مُقدّم المخصص للترجمة والمعالجة اللاحقة."
 STRING IDS_DESC_EVR_SYNC		"مطابق لـ EVR (CP)، ولكنه يوفر خيارات متعددة لمزامنة معدل إطارات الفيديو مع معدل تحديث العرض للتخلص من تخطي أو تكرار إطارات الفيديو."
+STRING IDS_DESC_FRANKY_VR		"libplacebo based renderer."
 STRING IDS_DESC_HAALI_VR		"يشبه VMR-9، ولكنه يستخدم مُغير حجم حقيقي ثنائي التكعيب."
 STRING IDS_DESC_MADVR		"محرك عرض عالي الجودة، يتطلب وحدة معالجة رسومية تدعم D3D9 أو أحدث."
 STRING IDS_DESC_MPC_VR		"عارض فيديو مع دعم Direct3D 11."
@@ -1881,6 +1882,7 @@ STRING IDS_PPAGE_FS_OTHER		"آخر"
 STRING IDS_PPAGE_OUTPUT_DXR		"عارض فيديو Haali"
 STRING IDS_PPAGE_OUTPUT_EVR		"عارض فيديو معزز (EVR)"
 STRING IDS_PPAGE_OUTPUT_EVR_CUSTOM		"عارض فيديو معزز (EVR) (عارض مخصص)"
+STRING IDS_PPAGE_OUTPUT_FRANKY		"FrankyRenderer"
 STRING IDS_PPAGE_OUTPUT_MADVR		"madVR"
 STRING IDS_PPAGE_OUTPUT_MPCVR		"عارض فيديو MPC"
 STRING IDS_PPAGE_OUTPUT_NULL_ANY		"Null (أي)"

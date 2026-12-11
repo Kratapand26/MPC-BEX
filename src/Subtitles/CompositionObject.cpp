@@ -1,5 +1,5 @@
 /*
- * (C) 2006-2022 see Authors.txt
+ * (C) 2006-2026 see Authors.txt
  *
  * This file is part of MPC-BE.
  *
@@ -34,15 +34,19 @@ CompositionObject::~CompositionObject()
 	SAFE_DELETE_ARRAY(m_pRLEData);
 }
 
-void CompositionObject::SetPalette(int nNbEntry, HDMV_PALETTE* pPalette, bool bRec709, ColorConvert::convertType type/* = ColorConvert::convertType::DEFAULT*/, bool bIsRGB/* = false*/)
+void CompositionObject::SetPalette(int nNbEntry, HDMV_PALETTE* pPalette, const ColorConvert::Converter& conv)
 {
 	m_nColorNumber = nNbEntry;
 	for (int i = 0; i < nNbEntry; i++) {
-		if (bIsRGB) {
-			m_Colors[pPalette[i].entry_id] = D3DCOLOR_ARGB(pPalette[i].T, pPalette[i].Y, pPalette[i].Cr, pPalette[i].Cb);
-		} else {
-			m_Colors[pPalette[i].entry_id] = ColorConvert::YCrCbToRGB(pPalette[i].T, pPalette[i].Y, pPalette[i].Cr, pPalette[i].Cb, bRec709, type);
-		}
+		m_Colors[pPalette[i].entry_id] = conv.YCrCbToRGB(pPalette[i].T, pPalette[i].Y, pPalette[i].Cr, pPalette[i].Cb);
+	}
+}
+
+void CompositionObject::SetPaletteRGBA(int nNbEntry, HDMV_PALETTE* pPalette)
+{
+	m_nColorNumber = nNbEntry;
+	for (int i = 0; i < nNbEntry; i++) {
+		m_Colors[pPalette[i].entry_id] = D3DCOLOR_ARGB(pPalette[i].T, pPalette[i].Y, pPalette[i].Cr, pPalette[i].Cb);
 	}
 }
 
@@ -359,7 +363,7 @@ void CompositionObject::RenderXSUB(SubPicDesc& spd)
 		}
 		nX = m_horizontal_position;
 		while (nX < (m_horizontal_position + m_width)) {
-			int log2		= ff_log2_tab[gb.BitRead(8, true)];
+			int log2		= ff_log2_tab[gb.BitPeak(8)];
 			nCount			= gb.BitRead(14 - 4 * (log2 >> 1));
 			nCount			= std::min(nCount, m_width - (nX - m_horizontal_position));
 			nPaletteIndex	= gb.BitRead(2);

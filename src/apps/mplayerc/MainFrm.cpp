@@ -71,6 +71,8 @@
 #include <filters/renderer/VideoRenderers/IPinHook.h>
 #include "filters/ffmpeg_link_fix.h"
 #include "ComPropertySheet.h"
+#include "controls/DarkTheme.h"
+#include "controls/DarkTabCtrl.h"
 #include <comdef.h>
 #include <dwmapi.h>
 
@@ -820,8 +822,18 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
 	// Hide all dockable bars by default
 	for (const auto& pDockingBar : m_dockingbars) {
+		// Draw the bar frame / gripper / floating-frame border dark, like the playlist bar. Without
+		// this the Shader Editor, Capture, Navigation and Subresync bars render their sizing frame
+		// with light system colours (a bright "white frame", docked or floating).
+		// The playlist bar was dark before this work and stays keyed to the dark theme alone; the bars
+		// darkened here (Capture, Shader editor, Navigation, Subresync) follow the dialogs flag.
+		pDockingBar->m_bUseDarkTheme = (pDockingBar == &m_wndPlaylistBar) ? s.bUseDarkTheme : DarkTheme::IsActive();
 		pDockingBar->ShowWindow(SW_HIDE);
 	}
+
+	// Dark-theme every standard message box shown on the UI thread (Reset/Export settings, error
+	// prompts, ...) without wrapping each call site. Follows the theme toggle; no-op when it's off.
+	DarkTheme::InstallMessageBoxHook();
 
 	m_fileDropTarget.Register(this);
 
@@ -948,6 +960,10 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	if (s.bWinMediaControls) {
 		m_CMediaControls.Init(this);
 	}
+
+	// keep DWM rendering the frame, or uxtheme paints a basic frame while the style changes for fullscreen
+	auto policy = DWMNCRP_ENABLED;
+	DwmSetWindowAttribute(m_hWnd, DWMWA_NCRENDERING_POLICY, &policy, sizeof(policy));
 
 	RegisterApplicationRestart(L"", RESTART_NO_CRASH | RESTART_NO_HANG);
 
@@ -1271,8 +1287,14 @@ void CMainFrame::ShowTrayIcon(bool fShow)
 	}
 }
 
-void CMainFrame::SetTrayTip(CString str)
+void CMainFrame::SetTrayTip(const CStringW& str)
 {
+	static CStringW TrayTipStr;
+	if (TrayTipStr == str) {
+		return;
+	}
+	TrayTipStr = str;
+
 	NOTIFYICONDATAW tnid;
 	tnid.cbSize = sizeof(NOTIFYICONDATAW);
 	tnid.hWnd = m_hWnd;
@@ -1853,6 +1875,36 @@ void CMainFrame::DestroyOSDBar()
 	}
 }
 
+void CMainFrame::ClipRectToMonitor(LPRECT prc)
+{
+	WINDOWPLACEMENT wp;
+	wp.length = sizeof(wp);
+	GetWindowPlacement(&wp);
+
+	int w = wp.rcNormalPosition.right - wp.rcNormalPosition.left;
+	int h = wp.rcNormalPosition.bottom - wp.rcNormalPosition.top;
+
+	MONITORINFO mi = { sizeof(mi) };
+	GetMonitorInfoW(MonitorFromRect(prc, MONITOR_DEFAULTTONEAREST), &mi);
+
+	POINT cur_pos;
+	GetCursorPos(&cur_pos);
+
+	// by cursor position
+	// prc->left   = max(rcWork.left, min(rcWork.right-w, cur_pos.x - (double)((rnp.right-rnp.left)/((double)(rcWork.right-rcWork.left)/cur_pos.x))));
+	// prc->top    = max(rcWork.top,  min(rcWork.bottom-h, cur_pos.y - (double)((rnp.bottom-rnp.top)/((double)(rcWork.bottom-rcWork.top)/cur_pos.y))));
+
+	prc->left   = std::max(mi.rcWork.left, std::min(mi.rcWork.right-w, cur_pos.x - (w/2)));
+	prc->top    = std::max(mi.rcWork.top,  std::min(mi.rcWork.bottom-h, cur_pos.y - (h/2)));
+	prc->right  = prc->left + w;
+	prc->bottom = prc->top  + h;
+
+	rc_forceNP.left		= prc->left;
+	rc_forceNP.right	= prc->right;
+	rc_forceNP.top		= prc->top;
+	rc_forceNP.bottom	= prc->bottom;
+}
+
 void CMainFrame::OnEnterSizeMove()
 {
 	m_bWndZoomed = false;
@@ -1864,92 +1916,18 @@ void CMainFrame::OnEnterSizeMove()
 
 	MONITORINFO mi = { sizeof(mi) };
 	GetMonitorInfoW(MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST), &mi);
-	RECT rcWork = mi.rcWork;
 
 	if (IsZoomed() // window is maximized
-		|| (rcWindow.top == rcWork.top && rcWindow.bottom == rcWork.bottom) // window is aero snapped (???)
+		|| (rcWindow.top == mi.rcWork.top && rcWindow.bottom == mi.rcWork.bottom) // window is aero snapped (???)
 		|| m_bFullScreen) { // window is fullscreen
 
 		m_bWndZoomed = true;
 	}
 
 	if (!m_bWndZoomed) {
-		WINDOWPLACEMENT wp;
-		GetWindowPlacement(&wp);
-		RECT rcNormalPosition = wp.rcNormalPosition;
-		snap_x = cur_pos.x - rcNormalPosition.left;
-		snap_y = cur_pos.y - rcNormalPosition.top;
+		snap_x = cur_pos.x - rcWindow.left;
+		snap_y = cur_pos.y - rcWindow.top;
 	}
-}
-
-BOOL CMainFrame::isSnapClose(int a, int b)
-{
-	snap_Margin = GetSystemMetrics(SM_CYCAPTION);
-	return (abs(a - b) < snap_Margin);
-}
-
-void CMainFrame::OnMove(int x, int y)
-{
-	__super::OnMove(x, y);
-
-	//MoveVideoWindow(); // This isn't needed, based on my limited tests. If it is needed then please add a description the scenario(s) where it is needed.
-	m_wndView.Invalidate();
-
-	WINDOWPLACEMENT wp;
-	GetWindowPlacement(&wp);
-	if (!m_bFirstFSAfterLaunchOnFullScreen && !m_bFullScreen
-			&& IsWindowVisible() && wp.flags != WPF_RESTORETOMAXIMIZED && wp.showCmd != SW_SHOWMINIMIZED) {
-
-		CAppSettings& s = AfxGetAppSettings();
-		CRect rect;
-		GetWindowRect(&rect);
-
-		s.ptLastWindowPos = rect.TopLeft();
-
-		if (m_bAudioOnly && IsSomethingLoaded() && s.nAudioWindowMode == 2) {
-			s.szLastWindowSize.cx = rect.Width();
-		} else {
-			s.szLastWindowSize = rect.Size();
-		}
-	}
-
-	if (m_wndToolBar && ::IsWindow(m_wndToolBar.GetSafeHwnd())) {
-		m_wndToolBar.Invalidate();
-	}
-
-	FlyBarSetPos();
-	OSDBarSetPos();
-}
-
-void CMainFrame::ClipRectToMonitor(LPRECT prc)
-{
-	WINDOWPLACEMENT wp;
-	GetWindowPlacement(&wp);
-	RECT rcNormalPosition = wp.rcNormalPosition;
-
-	int w = rcNormalPosition.right - rcNormalPosition.left;
-	int h = rcNormalPosition.bottom - rcNormalPosition.top;
-
-	MONITORINFO mi = { sizeof(mi) };
-	GetMonitorInfoW(MonitorFromRect(prc, MONITOR_DEFAULTTONEAREST), &mi);
-	RECT rcWork = mi.rcWork;
-
-	POINT cur_pos;
-	GetCursorPos(&cur_pos);
-
-	// by cursor position
-	// prc->left   = max(rcWork.left, min(rcWork.right-w, cur_pos.x - (double)((rnp.right-rnp.left)/((double)(rcWork.right-rcWork.left)/cur_pos.x))));
-	// prc->top    = max(rcWork.top,  min(rcWork.bottom-h, cur_pos.y - (double)((rnp.bottom-rnp.top)/((double)(rcWork.bottom-rcWork.top)/cur_pos.y))));
-
-	prc->left   = std::max(rcWork.left, std::min(rcWork.right-w, cur_pos.x - (w/2)));
-	prc->top    = std::max(rcWork.top,  std::min(rcWork.bottom-h, cur_pos.y - (h/2)));
-	prc->right  = prc->left + w;
-	prc->bottom = prc->top  + h;
-
-	rc_forceNP.left		= prc->left;
-	rc_forceNP.right	= prc->right;
-	rc_forceNP.top		= prc->top;
-	rc_forceNP.bottom	= prc->bottom;
 }
 
 void CMainFrame::OnMoving(UINT fwSide, LPRECT pRect)
@@ -1979,9 +1957,11 @@ void CMainFrame::OnMoving(UINT fwSide, LPRECT pRect)
 			rcWork.InflateRect(GetInvisibleBorderSize());
 		}
 
-		RECT rcMonitor = mi.rcMonitor;
-
 		OffsetRect(pRect, cur_pos.x - (pRect->left + snap_x), cur_pos.y - (pRect->top + snap_y));
+
+		const int snap_Margin = GetSystemMetrics(SM_CYCAPTION);
+
+		auto isSnapClose = [&snap_Margin](int a, int b) { return (abs(a - b) < snap_Margin); };
 
 		if (isSnapClose(pRect->left, rcWork.left)) { // left screen snap
 			OffsetRect(pRect, rcWork.left - pRect->left, 0);
@@ -1997,15 +1977,98 @@ void CMainFrame::OnMoving(UINT fwSide, LPRECT pRect)
 		} else if (isSnapClose(rcWork.bottom, pRect->bottom)) { // bottom taskbar snap
 			OffsetRect(pRect, 0, rcWork.bottom - pRect->bottom);
 			m_bWasSnapped = true;
-		} else if (isSnapClose(pRect->bottom, rcMonitor.bottom)) { // bottom screen snap
-			OffsetRect(pRect, 0, rcMonitor.bottom - pRect->bottom);
-			m_bWasSnapped = true;
 		}
 
+	}
+}
+
+void CMainFrame::OnMove(int x, int y)
+{
+	__super::OnMove(x, y);
+
+	//MoveVideoWindow(); // This isn't needed, based on my limited tests. If it is needed then please add a description the scenario(s) where it is needed.
+	m_wndView.Invalidate();
+
+	WINDOWPLACEMENT wp;
+	wp.length = sizeof(wp);
+	GetWindowPlacement(&wp);
+
+	if (!m_bFirstFSAfterLaunchOnFullScreen && !m_bFullScreen
+			&& IsWindowVisible() && wp.flags != WPF_RESTORETOMAXIMIZED && wp.showCmd != SW_SHOWMINIMIZED) {
+
+		CAppSettings& s = AfxGetAppSettings();
+		CRect rect;
+		GetWindowRect(&rect);
+
+		s.ptLastWindowPos = rect.TopLeft();
+
+		if (m_bAudioOnly && IsSomethingLoaded() && s.nAudioWindowMode == 2) {
+			s.szLastWindowSize.cx = rect.Width();
+		} else {
+			s.szLastWindowSize = rect.Size();
+		}
+	}
+
+	if (m_wndToolBar && ::IsWindow(m_wndToolBar.GetSafeHwnd())) {
+		m_wndToolBar.Invalidate();
 	}
 
 	FlyBarSetPos();
 	OSDBarSetPos();
+}
+
+void CMainFrame::OnSizing(UINT nSide, LPRECT pRect)
+{
+	__super::OnSizing(nSide, pRect);
+
+	const CAppSettings& s = AfxGetAppSettings();
+	const bool bCtrl = !!(GetAsyncKeyState(VK_CONTROL) & 0x80000000);
+
+	if (m_eMediaLoadState != MLS_LOADED || m_bFullScreen
+			|| m_iVideoSize == DVS_STRETCH
+			|| (bCtrl == s.bLimitWindowProportions)) {
+		return;
+	}
+
+	const CSize videoSize = GetVideoSize();
+	if (!videoSize.cx || !videoSize.cy) {
+		return;
+	}
+
+	CSize decorationsSize;
+	CRect decorationsRect;
+	CalcControlsSize(decorationsSize);
+	VERIFY(AdjustWindowRectEx(decorationsRect, GetWindowStyle(m_hWnd), IsMainMenuVisible(), GetWindowExStyle(m_hWnd)));
+	decorationsSize += decorationsRect.Size();
+
+	const CSize videoAreaSize(pRect->right - pRect->left - decorationsSize.cx, pRect->bottom - pRect->top - decorationsSize.cy);
+	const bool bWider = videoAreaSize.cy < videoAreaSize.cx;
+
+	// new proportional width and height of the window. only one of these values is used.
+	long w = MulDiv(videoAreaSize.cy, videoSize.cx, videoSize.cy) + decorationsSize.cx;
+	long h = MulDiv(videoAreaSize.cx, videoSize.cy, videoSize.cx) + decorationsSize.cy;
+
+	if (nSide == WMSZ_TOP || nSide == WMSZ_BOTTOM || (!bWider && (nSide == WMSZ_TOPRIGHT || nSide == WMSZ_BOTTOMRIGHT))) {
+		pRect->right = pRect->left + w;
+	}
+	else if (nSide == WMSZ_LEFT || nSide == WMSZ_RIGHT || (bWider && (nSide == WMSZ_BOTTOMLEFT || nSide == WMSZ_BOTTOMRIGHT))) {
+		pRect->bottom = pRect->top + h;
+	}
+	else if (!bWider && (nSide == WMSZ_TOPLEFT || nSide == WMSZ_BOTTOMLEFT)) {
+		pRect->left = pRect->right - w;
+	}
+	else if (bWider && (nSide == WMSZ_TOPLEFT || nSide == WMSZ_TOPRIGHT)) {
+		pRect->top = pRect->bottom - h;
+	}
+
+	FlyBarSetPos();
+	OSDBarSetPos();
+
+#if _DEBUG
+	CString msg;
+	msg.Format(L"W x H = %d x %d", pRect->right - pRect->left - decorationsSize.cx, pRect->bottom - pRect->top - decorationsSize.cy);
+	SetStatusMessage(msg);
+#endif
 }
 
 void CMainFrame::OnSize(UINT nType, int cx, int cy)
@@ -2073,60 +2136,6 @@ void CMainFrame::OnSize(UINT nType, int cx, int cy)
 	}
 }
 
-void CMainFrame::OnSizing(UINT nSide, LPRECT pRect)
-{
-	__super::OnSizing(nSide, pRect);
-
-	const CAppSettings& s = AfxGetAppSettings();
-	const bool bCtrl = !!(GetAsyncKeyState(VK_CONTROL) & 0x80000000);
-
-	if (m_eMediaLoadState != MLS_LOADED || m_bFullScreen
-			|| m_iVideoSize == DVS_STRETCH
-			|| (bCtrl == s.bLimitWindowProportions)) {
-		return;
-	}
-
-	const CSize videoSize = GetVideoSize();
-	if (!videoSize.cx || !videoSize.cy) {
-		return;
-	}
-
-	CSize decorationsSize;
-	CRect decorationsRect;
-	CalcControlsSize(decorationsSize);
-	VERIFY(AdjustWindowRectEx(decorationsRect, GetWindowStyle(m_hWnd), IsMainMenuVisible(), GetWindowExStyle(m_hWnd)));
-	decorationsSize += decorationsRect.Size();
-
-	const CSize videoAreaSize(pRect->right - pRect->left - decorationsSize.cx, pRect->bottom - pRect->top - decorationsSize.cy);
-	const bool bWider = videoAreaSize.cy < videoAreaSize.cx;
-
-	// new proportional width and height of the window. only one of these values is used.
-	long w = MulDiv(videoAreaSize.cy, videoSize.cx, videoSize.cy) + decorationsSize.cx;
-	long h = MulDiv(videoAreaSize.cx, videoSize.cy, videoSize.cx) + decorationsSize.cy;
-
-	if (nSide == WMSZ_TOP || nSide == WMSZ_BOTTOM || (!bWider && (nSide == WMSZ_TOPRIGHT || nSide == WMSZ_BOTTOMRIGHT))) {
-		pRect->right = pRect->left + w;
-	}
-	else if (nSide == WMSZ_LEFT || nSide == WMSZ_RIGHT || (bWider && (nSide == WMSZ_BOTTOMLEFT || nSide == WMSZ_BOTTOMRIGHT))) {
-		pRect->bottom = pRect->top + h;
-	}
-	else if (!bWider && (nSide == WMSZ_TOPLEFT || nSide == WMSZ_BOTTOMLEFT)) {
-		pRect->left = pRect->right - w;
-	}
-	else if (bWider && (nSide == WMSZ_TOPLEFT || nSide == WMSZ_TOPRIGHT)) {
-		pRect->top = pRect->bottom - h;
-	}
-
-	FlyBarSetPos();
-	OSDBarSetPos();
-
-#if _DEBUG
-	CString msg;
-	msg.Format(L"W x H = %d x %d", pRect->right - pRect->left - decorationsSize.cx, pRect->bottom - pRect->top - decorationsSize.cy);
-	SetStatusMessage(msg);
-#endif
-}
-
 void CMainFrame::OnDisplayChange() // untested, not sure if it's working...
 {
 	DLog(L"CMainFrame::OnDisplayChange() : start");
@@ -2144,15 +2153,15 @@ void CMainFrame::OnDisplayChange() // untested, not sure if it's working...
 	if (m_bFullScreen || IsD3DFullScreenMode()) {
 		CWnd* cwnd = m_bFullScreen ? this : static_cast<CWnd*>(m_pFullscreenWnd);
 
-		MONITORINFO MonitorInfo = { sizeof(MonitorInfo) };
 		HMONITOR hMonitor = MonitorFromWindow(cwnd->m_hWnd, MONITOR_DEFAULTTONULL);
-		if (GetMonitorInfoW(hMonitor, &MonitorInfo)) {
-			CRect MonitorRect = CRect(MonitorInfo.rcMonitor);
+		MONITORINFO mi;
+		mi.cbSize = sizeof(mi);
+		if (GetMonitorInfoW(hMonitor, &mi)) {
 			cwnd->SetWindowPos(nullptr,
-							   MonitorRect.left,
-							   MonitorRect.top,
-							   MonitorRect.Width(),
-							   MonitorRect.Height(),
+							   mi.rcMonitor.left,
+							   mi.rcMonitor.top,
+							   mi.rcMonitor.right - mi.rcMonitor.left,
+							   mi.rcMonitor.bottom - mi.rcMonitor.top,
 							   SWP_NOZORDER);
 			MoveVideoWindow();
 		}
@@ -2165,13 +2174,14 @@ void CMainFrame::OnWindowPosChanging(WINDOWPOS* lpwndpos)
 {
 	if (m_bFullScreen && !(lpwndpos->flags & SWP_NOMOVE)) {
 		const HMONITOR hm = MonitorFromPoint(CPoint(lpwndpos->x, lpwndpos->y), MONITOR_DEFAULTTONULL);
-		MONITORINFO mi = { sizeof(mi) };
+		MONITORINFO mi;
+		mi.cbSize = sizeof(mi);
 		if (GetMonitorInfoW(hm, &mi)) {
-			lpwndpos->flags &= ~SWP_NOSIZE;
+			lpwndpos->x  = mi.rcMonitor.left;
+			lpwndpos->y  = mi.rcMonitor.top;
 			lpwndpos->cx = mi.rcMonitor.right - mi.rcMonitor.left;
 			lpwndpos->cy = mi.rcMonitor.bottom - mi.rcMonitor.top;
-			lpwndpos->x = mi.rcMonitor.left;
-			lpwndpos->y = mi.rcMonitor.top;
+			lpwndpos->flags &= ~SWP_NOSIZE;
 		}
 	}
 
@@ -3035,8 +3045,6 @@ void CMainFrame::OnTimer(UINT_PTR nIDEvent)
 		break;
 		case TIMER_DM_AUTOCHANGING: {
 			KillTimer(TIMER_DM_AUTOCHANGING);
-
-			ASSERT(GetMediaState() != State_Stopped);
 			OnPlayPlay();
 		}
 		break;
@@ -3605,9 +3613,9 @@ LRESULT CMainFrame::OnResetDevice(WPARAM wParam, LPARAM lParam)
 	m_pMC->GetState(0, &fs);
 	if (fs == State_Running) {
 		if (GetPlaybackMode() != PM_CAPTURE) {
-			m_pMC->Pause();
+			Pause();
 		} else {
-			m_pMC->Stop(); // Capture mode doesn't support pause
+			Stop(); // Capture mode doesn't support pause
 		}
 	}
 
@@ -3632,7 +3640,7 @@ LRESULT CMainFrame::OnResetDevice(WPARAM wParam, LPARAM lParam)
 	*/
 
 	if (fs == State_Running) {
-		m_pMC->Run();
+		Run();
 	}
 
 	DLog(L"CMainFrame::OnResetDevice() : end");
@@ -3790,7 +3798,27 @@ bool CMainFrame::CancelLeftLongPressSpeed(bool bRestoreRate)
 	m_bLeftLongPressSpeedActive = false;
 
 	if (bWasActive && bRestoreRate) {
-		SetPlayingRate(m_leftLongPressSpeedPreviousRate);
+		HRESULT hr = E_FAIL;
+		if (GetPlaybackMode() == PM_FILE) {
+			if (m_pMS) {
+				hr = m_pMS->SetRate(m_leftLongPressSpeedPreviousRate);
+			}
+		} else if (GetPlaybackMode() == PM_DVD) {
+			if (m_pDVDC) {
+				if (m_leftLongPressSpeedPreviousRate > 0) {
+					hr = m_pDVDC->PlayForwards(m_leftLongPressSpeedPreviousRate, DVD_CMD_FLAG_Block, nullptr);
+				} else {
+					hr = m_pDVDC->PlayBackwards(-m_leftLongPressSpeedPreviousRate, DVD_CMD_FLAG_Block, nullptr);
+				}
+			}
+		}
+
+		if (SUCCEEDED(hr)) {
+			m_PlaybackRate = m_leftLongPressSpeedPreviousRate;
+			CString strODSMessage;
+			strODSMessage.Format(ResStr(IDS_OSD_SPEED), Rate2String(m_PlaybackRate));
+			m_OSD.DisplayMessage(OSD_TOPRIGHT, strODSMessage);
+		}
 	}
 
 	return bWasActive;
@@ -4036,7 +4064,9 @@ void CMainFrame::OnMouseMove(UINT nFlags, CPoint point)
 
 		if (s.iCaptionMenuMode == MODE_BORDERLESS) {
 			WINDOWPLACEMENT wp;
+			wp.length = sizeof(wp);
 			GetWindowPlacement(&wp);
+
 			if (wp.showCmd == SW_SHOWMAXIMIZED) {
 				SendMessageW(WM_SYSCOMMAND, SC_RESTORE, -1);
 				RECT r;
@@ -5755,9 +5785,35 @@ LRESULT CMainFrame::OnRestore(WPARAM wParam, LPARAM lParam)
 {
 	if (m_bTrayIcon) {
 		if (!IsWindowVisible()) {
+			// Rebuild the frame/view layout before exposing the hidden window.
+			RecalcLayout();
+
+			// Keep the frame compositor-cloaked on Windows 8+ until its final child
+			// layout and renderer destination have been painted.
+			bool bCloakedForRestore = false;
+			if (SysVersion::IsWin8orLater()) {
+				const BOOL bCloak = TRUE;
+				bCloakedForRestore = SUCCEEDED(DwmSetWindowAttribute(
+					m_hWnd, DWMWA_CLOAK, &bCloak, sizeof(bCloak)));
+			}
+
 			ShowWindow(SW_SHOW);
+
+			// Showing the frame can change the effective client metrics.
+			RecalcLayout();
+			MoveVideoWindow(false, true);
+			RepaintVideo(true);
+			RedrawWindow(nullptr, nullptr,
+				RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+
+			if (bCloakedForRestore) {
+				// Present only the completed frame, never the intermediate restore state.
+				DwmFlush();
+				const BOOL bCloak = FALSE;
+				DwmSetWindowAttribute(m_hWnd, DWMWA_CLOAK, &bCloak, sizeof(bCloak));
+			}
+
 			CreateThumbnailToolbar();
-			MoveVideoWindow();
 			SetForegroundWindow();
 
 			for (const auto& pDockingBar : m_dockingbarsVisible) {
@@ -6231,7 +6287,7 @@ void CMainFrame::OnFileSaveAs()
 	m_pMC->GetState(0, &fs);
 
 	if (fs == State_Running) {
-		m_pMC->Pause();
+		Pause();
 	}
 
 	HRESULT hr = S_OK;
@@ -6244,7 +6300,7 @@ void CMainFrame::OnFileSaveAs()
 	}
 
 	if (fs == State_Running) {
-		m_pMC->Run();
+		Run();
 	}
 }
 
@@ -6375,7 +6431,7 @@ HRESULT CMainFrame::GetCurrentFrame(CSimpleBlock<BYTE>& dib, CString& errmsg)
 	}
 
 	if (fs == State_Running && !m_pCAP) {
-		m_pMC->Pause();
+		Pause();
 		GetMediaState(); // wait for completion of the pause command
 	}
 
@@ -6409,7 +6465,7 @@ HRESULT CMainFrame::GetCurrentFrame(CSimpleBlock<BYTE>& dib, CString& errmsg)
 	}
 
 	if (fs == State_Running && GetMediaState() != State_Running) {
-		m_pMC->Run();
+		Run();
 	}
 
 	return hr;
@@ -8186,7 +8242,7 @@ void CMainFrame::OnPlayPlay()
 			if (m_bIsLiveOnline || FAILED(m_pMS->SetRate(m_PlaybackRate))) {
 				m_PlaybackRate = 1.0;
 			};
-			m_pMC->Run();
+			Run();
 		} else if (GetPlaybackMode() == PM_DVD) {
 			if (m_PlaybackRate >= 0.0) {
 				m_pDVDC->PlayForwards(m_PlaybackRate, DVD_CMD_FLAG_Block, nullptr);
@@ -8194,10 +8250,10 @@ void CMainFrame::OnPlayPlay()
 				m_pDVDC->PlayBackwards(abs(m_PlaybackRate), DVD_CMD_FLAG_Block, nullptr);
 			}
 			m_pDVDC->Pause(FALSE);
-			m_pMC->Run();
+			Run();
 		} else if (GetPlaybackMode() == PM_CAPTURE) {
-			m_pMC->Stop(); // audio preview won't be in sync if we run it from paused state
-			m_pMC->Run();
+			Stop(); // audio preview won't be in sync if we run it from paused state
+			Run();
 			if (s.iDefaultCaptureDevice == 1) {
 				CComQIPtr<IBDATuner> pTun = m_pGB.p;
 				if (pTun) {
@@ -8319,7 +8375,7 @@ void CMainFrame::OnPlayPause()
 		if (GetPlaybackMode() == PM_FILE
 				|| GetPlaybackMode() == PM_DVD
 				|| GetPlaybackMode() == PM_CAPTURE) {
-			m_pMC->Pause();
+			Pause();
 		} else {
 			ASSERT(FALSE);
 		}
@@ -8357,7 +8413,7 @@ void CMainFrame::OnPlayStop()
 		if (GetPlaybackMode() == PM_FILE) {
 			LONGLONG pos = 0;
 			m_pMS->SetPositions(&pos, AM_SEEKING_AbsolutePositioning, nullptr, AM_SEEKING_NoPositioning);
-			m_pMC->Stop();
+			Stop();
 
 			// BUG: after pause or stop the netshow url source filter won't continue
 			// on the next play command, unless we cheat it by setting the file name again.
@@ -8380,7 +8436,7 @@ void CMainFrame::OnPlayStop()
 			EndEnumFilters;
 		} else if (GetPlaybackMode() == PM_DVD) {
 			m_pDVDC->SetOption(DVD_ResetOnStop, TRUE);
-			m_pMC->Stop();
+			Stop();
 			m_pDVDC->SetOption(DVD_ResetOnStop, FALSE);
 
 			if (m_pDVDC_preview) {
@@ -8390,7 +8446,7 @@ void CMainFrame::OnPlayStop()
 			}
 
 		} else if (GetPlaybackMode() == PM_CAPTURE) {
-			m_pMC->Stop();
+			Stop();
 		}
 
 		if (m_bFrameSteppingActive) { // FIXME
@@ -8476,8 +8532,6 @@ void CMainFrame::OnUpdatePlayPauseStop(CCmdUI* pCmdUI)
 	}
 
 	pCmdUI->Enable(fEnable);
-
-	m_CMediaControls.UpdateButtons();
 }
 
 void CMainFrame::OnPlayFrameStep(UINT nID)
@@ -9004,7 +9058,8 @@ void CMainFrame::OnUpdatePlayFilters(CCmdUI* pCmdUI)
 
 void CMainFrame::OnSelectShaders()
 {
-	const bool bEnableD3D11 = IsWindows7SP1OrGreater() && AfxGetAppSettings().m_VRSettings.iVideoRenderer == VIDRNDT_MPCVR;
+	const CRenderersSettings& rs = AfxGetAppSettings().m_VRSettings;
+	const bool bEnableD3D11 = IsWindows7SP1OrGreater() && rs.iVideoRenderer == VIDRNDT_MPCVR;
 
 	if (IDOK != CShaderCombineDlg(GetModalParent(), bEnableD3D11).DoModal()) {
 		return;
@@ -9066,7 +9121,7 @@ void CMainFrame::OnMenuSubtitlesStyle()
 		CString caption = ResStr(IDS_SUBTITLES_STYLES);
 		caption.Replace(L"&", nullptr);
 
-		CPropertySheet dlg(caption, GetModalParent());
+		CDarkPropertySheet dlg(caption, GetModalParent());
 		for (size_t i = 0; i < pages.size(); i++) {
 			dlg.AddPage(pages[i].get());
 		}
@@ -11623,7 +11678,7 @@ void CMainFrame::MoveVideoWindow(bool bShowStats/* = false*/, bool bForcedSetVid
 			hr = m_pVW->SetWindowPosition(rWnd.left, rWnd.top, wnd_w, wnd_h);
 
 			if (m_pMFVDC) {
-				m_pMFVDC->SetVideoPosition(nullptr, rWnd);
+				m_pMFVDC->SetVideoPosition(nullptr, rVid);
 			}
 		}
 
@@ -11633,7 +11688,12 @@ void CMainFrame::MoveVideoWindow(bool bShowStats/* = false*/, bool bForcedSetVid
 			}
 		}
 
-		m_wndView.SetVideoRect(rWnd);
+		if (GetRenderersSettings().iVideoRenderer == VIDRNDT_EVR) {
+			m_wndView.SetVideoRect(rVid);
+		} else {
+			// A hack to prevent subtitles in the black bars from being erased when moving the player window.
+			m_wndView.SetVideoRect(rWnd);
+		}
 
 		if (bShowStats && rVid.Height() > 0) {
 			CString info;
@@ -13133,11 +13193,11 @@ CString CMainFrame::OpenCapture(OpenDeviceData* pODD)
 				OAFilterState fs = State_Stopped;
 				m_pMC->GetState(0, &fs);
 				if (fs == State_Running) {
-					m_pMC->Pause();
+					Pause();
 				}
 				m_pAMTuner->put_Channel(vchannel, AMTUNER_SUBCHAN_DEFAULT, AMTUNER_SUBCHAN_DEFAULT);
 				if (fs == State_Running) {
-					m_pMC->Run();
+					Run();
 				}
 			}
 		}
@@ -14559,6 +14619,7 @@ bool CMainFrame::OpenMediaPrivate(std::unique_ptr<OpenMediaData>& pOMD)
 			m_pVideoWnd->GetClientRect(&Rect);
 			m_pMFVDC->SetVideoWindow(m_pVideoWnd->m_hWnd);
 			m_pMFVDC->SetVideoPosition(nullptr, &Rect);
+			m_pMFVDC->SetAspectRatioMode(MFVideoARMode_None); // to control the frame position for EVR
 
 			m_pPlaybackNotify = m_pMFVDC;
 		}
@@ -14756,7 +14817,7 @@ void CMainFrame::CloseMediaPrivate()
 		m_pMC->GetState(0, &fs);
 		if (fs != State_Stopped) {
 			// Some filters, such as Microsoft StreamBufferSource, need to call IMediaControl::Stop() before close the graph;
-			m_pMC->Stop();
+			Stop();
 		}
 	}
 	m_bCapturing = false;
@@ -16713,7 +16774,7 @@ void CMainFrame::SetSubtitle(ISubStream* pSubStream, int iSubtitleSel/* = -1*/, 
 				int nPos = 0;
 				inputRange = yuvMatrix.Tokenize(L".", nPos);
 				yuvMatrix = yuvMatrix.Mid(nPos);
-				if (yuvMatrix != L"601") {
+				if (yuvMatrix != L"2020" && yuvMatrix != L"601") {
 					yuvMatrix = L"709";
 				}
 			} else {
@@ -16772,6 +16833,13 @@ void CMainFrame::SetSubtitle(ISubStream* pSubStream, int iSubtitleSel/* = -1*/, 
 	}
 
 	if (m_pCAP) {
+		if (CComQIPtr<ISubPicProvider> pSubPicProvider = m_pCurrentSubStream.p) {
+			bool bIsPGS = pSubPicProvider->GetType() == ST_HDMV;
+			if (CComQIPtr<IExFilterConfig> pIExFilterConfig = m_pCAP.p) {
+				pIExFilterConfig->Flt_SetBool("pgs_subtitles", bIsPGS);
+			}
+		}
+
 		m_pCAP->SetSubpicSettings(&s.m_VRSettings.SubpicSets);
 
 		g_bExternalSubtitle = (std::find(m_ExternalSubstreams.cbegin(), m_ExternalSubstreams.cend(), pSubStream) != m_ExternalSubstreams.cend());
@@ -17065,7 +17133,7 @@ void CMainFrame::SeekTo(REFERENCE_TIME rtPos, bool bShowOSD/* = true*/)
 		CAppSettings& s = AfxGetAppSettings();
 		const bool bShowMilliSecs = s.bShowMilliSecs || m_wndSubresyncBar.IsWindowVisible();
 		m_wndStatusBar.SetStatusTimer(rtPos, stop, bShowMilliSecs, GetTimeFormat());
-		if (bShowOSD && stop > 0 && s.ShowOSD.SeekTime) {
+		if (bShowOSD && stop > 0 && s.ShowOSD.SeekTime && !s.bOSDRemainingTime) {
 			m_OSD.DisplayMessage(OSD_TOPLEFT, m_wndStatusBar.GetStatusTimer(), 1500);
 		}
 	}
@@ -18414,6 +18482,8 @@ afx_msg void CMainFrame::OnLanguage(UINT nID)
 		SetColorMenu();
 	}
 
+	m_wndStatusBar.SetMenu();
+
 	// Re-create Win 7 TaskBar preview button for change button hint
 	CreateThumbnailToolbar();
 
@@ -19407,7 +19477,9 @@ LRESULT CMainFrame::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 
 			case IDTB_BUTTON5:
 				WINDOWPLACEMENT wp;
+				wp.length = sizeof(wp);
 				GetWindowPlacement(&wp);
+
 				if (wp.showCmd == SW_SHOWMINIMIZED) {
 					SendMessageW(WM_SYSCOMMAND, SC_RESTORE, -1);
 				}
@@ -21182,3 +21254,31 @@ void CMainFrame::SaveHistory()
 		historyFile.SaveSessionInfo(m_SessionInfo);
 	}
 }
+
+void CMainFrame::Run()
+{
+	if (m_pMC) {
+		m_pMC->Run();
+	}
+
+	m_CMediaControls.UpdateButtons();
+}
+
+void CMainFrame::Pause()
+{
+	if (m_pMC) {
+		m_pMC->Pause();
+	}
+
+	m_CMediaControls.UpdateButtons();
+}
+
+void CMainFrame::Stop()
+{
+	if (m_pMC) {
+		m_pMC->Stop();
+	}
+
+	m_CMediaControls.UpdateButtons();
+}
+

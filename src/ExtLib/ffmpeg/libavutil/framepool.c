@@ -19,14 +19,14 @@
  */
 
 #include "framepool.h"
-#include "libavutil/avassert.h"
-#include "libavutil/avutil.h"
-#include "libavutil/buffer.h"
-#include "libavutil/frame.h"
-#include "libavutil/imgutils.h"
-#include "libavutil/imgutils_internal.h"
-#include "libavutil/mem.h"
-#include "libavutil/pixfmt.h"
+#include "avassert.h"
+#include "avutil.h"
+#include "buffer.h"
+#include "frame.h"
+#include "imgutils.h"
+#include "imgutils_internal.h"
+#include "mem.h"
+#include "pixfmt.h"
 
 static av_cold int frame_pool_video_init(int width, int height,
                                          enum AVPixelFormat format,
@@ -152,7 +152,7 @@ AVFrame *ff_frame_pool_get(FFFramePool *pool)
             if (!frame->buf[i])
                 goto fail;
 
-            frame->data[i] = (uint8_t *)FFALIGN((uintptr_t)frame->buf[i]->data, pool->align);
+            frame->data[i] = FF_PTR_ALIGN(frame->buf[i]->data, pool->align);
         }
 
         if (desc->flags & AV_PIX_FMT_FLAG_PAL) {
@@ -191,14 +191,14 @@ AVFrame *ff_frame_pool_get(FFFramePool *pool)
             if (!frame->buf[i])
                 goto fail;
             frame->extended_data[i] = frame->data[i] =
-                (uint8_t *)FFALIGN((uintptr_t)frame->buf[i]->data, pool->align);
+                FF_PTR_ALIGN(frame->buf[i]->data, pool->align);
         }
         for (int i = 0; i < frame->nb_extended_buf; i++) {
             frame->extended_buf[i] = av_buffer_pool_get(pool->pools[0]);
             if (!frame->extended_buf[i])
                 goto fail;
             frame->extended_data[i + AV_NUM_DATA_POINTERS] =
-                (uint8_t *)FFALIGN((uintptr_t)frame->extended_buf[i]->data, pool->align);
+                FF_PTR_ALIGN(frame->extended_buf[i]->data, pool->align);
         }
 
         break;

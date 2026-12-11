@@ -246,7 +246,7 @@ static const std::map<GUID, LPCSTR> dxvaguids = {
 	ADDENTRY(DXVA2_ModeVP9_VLD_Profile0)
 	ADDENTRY(DXVA2_ModeVP9_VLD_10bit_Profile2)
 	ADDENTRY(DXVA2_ModeVP8_VLD)
-	ADDENTRY(DXVA2_ModeAV1_VLD_Profile0)
+	ADDENTRY(D3D11_DECODER_PROFILE_AV1_VLD_PROFILE0)
 	ADDENTRY(DXVA2_HEVC_VLD_Main12_Intel)
 	ADDENTRY(DXVA2_HEVC_VLD_Main422_10_Intel)
 	ADDENTRY(DXVA2_HEVC_VLD_Main422_12_Intel)
@@ -344,8 +344,10 @@ CString CMediaTypeEx::ToString(IPin* pPin)
 					|| subtype != GUID_NULL) {
 				codec = GetAudioCodecName(subtype, wfe->wFormatTag);
 				if (codec == L"DTS" && wfe->cbSize == 1) {
-					const auto profile = (reinterpret_cast<const BYTE*>(wfe + 1))[0];
-					GetDTSHDDescription(profile, codec);
+					LPCWSTR desc = GetDTSHDDescription((reinterpret_cast<const BYTE*>(wfe + 1))[0]);
+					if (desc) {
+						codec = desc;
+					}
 				}
 				dim.Format(L"%uHz", wfe->nSamplesPerSec);
 				if (wfe->nChannels) {
@@ -656,7 +658,7 @@ void CMediaTypeEx::Dump(std::list<CString>& sl)
 				// http://msdn.microsoft.com/en-us/library/windows/desktop/ms698715%28v=vs.85%29.aspx
 				const LPCSTR chromasubsampling[] = { nullptr, "MPEG-1", nullptr, nullptr, nullptr, "MPEG-2", "PAL DV", "Co-sited" };
 				const LPCSTR nominalrange[] = { nullptr, "0-255", "16-235", "48-208" };
-				const LPCSTR transfermatrix[] = { nullptr, "BT.709", "BT.601", "SMPTE 240M", "BT.2020", nullptr, nullptr, "YCgCo" };
+				const LPCSTR transfermatrix[] = { nullptr, "BT.709", "BT.601", "SMPTE 240M", "BT.2020", nullptr, "FCC", "YCgCo"};
 				const LPCSTR lighting[] = { nullptr, "bright", "office", "dim", "dark" };
 				const LPCSTR primaries[] = { nullptr, "Reserved", "BT.709", "BT.470-4 System M", "BT.470-4 System B,G",
 					"SMPTE 170M", "SMPTE 240M", "EBU Tech. 3213", "SMPTE C", "BT.2020" };

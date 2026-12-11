@@ -248,7 +248,11 @@ typedef struct AVDynamicHDRPlus {
 
     /**
      * Application version in the application defining document in ST-2094
-     * suite. The value shall be set to 0.
+     * suite. CTA-861-H sets this to 1 for the HDR10+ payload carried in a
+     * Rec. ITU-T T.35 message.
+     *
+     * av_dynamic_hdr_plus_from_t35() sets this field from the parsed payload.
+     * av_dynamic_hdr_plus_to_t35() ignores it and always writes 1.
      */
     uint8_t application_version;
 
@@ -348,11 +352,17 @@ AVDynamicHDRPlus *av_dynamic_hdr_plus_create_side_data(AVFrame *frame);
  * @param data The byte array containing the raw ITU-T T.35 data.
  * @param size Size of the data array in bytes.
  *
- * @return >= 0 on success. Otherwise, returns the appropriate AVERROR.
+ * @return >= 0 on success, otherwise an AVERROR. A payload longer than
+ *         AV_HDR_PLUS_MAX_PAYLOAD_SIZE is parsed only when every byte
+ *         beyond that limit is zero; unparsed bytes are not validated.
  */
 int av_dynamic_hdr_plus_from_t35(AVDynamicHDRPlus *s, const uint8_t *data,
                                  size_t size);
 
+/** Maximum HDR10+ payload size in bytes the parser and serializer support,
+ *  derived from the largest field combination (7249 bits), not a fixed
+ *  length mandated by CTA-861, which defines no padding element for this
+ *  syntax. */
 #define AV_HDR_PLUS_MAX_PAYLOAD_SIZE 907
 
 /**

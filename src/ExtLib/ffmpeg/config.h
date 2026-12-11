@@ -597,6 +597,7 @@
 #define CONFIG_SWSCALE 1
 #define CONFIG_SWSCALE_ALPHA 1
 #define CONFIG_POSTPROC 0
+#define CONFIG_SWRESAMPLE 1
 
 /*
 Note: when adding a new codec, you have to:
@@ -625,5 +626,7 @@ Note: when adding a new codec, you have to:
 #define CONFIG_CBS_AV1 1
 #define CONFIG_CBS_H266 1
 #define CONFIG_CBS_VP9 1
+
+double _j1(double _X); // stupid fix - error G84A3CD4A: implicit declaration of function '_j1'
 
 #endif /* FFMPEG_CONFIG_H */

@@ -55,6 +55,10 @@ CMPCVRAllocatorPresenter::~CMPCVRAllocatorPresenter()
 
 STDMETHODIMP CMPCVRAllocatorPresenter::NonDelegatingQueryInterface(REFIID riid, void** ppv)
 {
+	if (riid == __uuidof(IMediaSideData)) {
+		return GetInterface((IMediaSideData*)this, ppv);
+	}
+
 	if (riid != IID_IUnknown && m_pMPCVR) {
 		if (SUCCEEDED(m_pMPCVR->QueryInterface(riid, ppv))) {
 			return S_OK;
@@ -88,7 +92,7 @@ HRESULT CMPCVRAllocatorPresenter::SetDevice(IDirect3DDevice9* pD3DDev)
 	if (m_pSubPicAllocator) {
 		m_pSubPicAllocator->ChangeDevice(pD3DDev);
 	} else {
-		m_pSubPicAllocator = DNew CDX9SubPicAllocator(pD3DDev, m_maxSubtitleTextureSize, true);
+		m_pSubPicAllocator = DNew CDX9SubPicAllocator(pD3DDev, m_maxSubtitleTextureSize, 'MPC');
 		if (!m_pSubPicAllocator) {
 			return E_FAIL;
 		}
@@ -135,6 +139,11 @@ HRESULT CMPCVRAllocatorPresenter::RenderEx3(REFERENCE_TIME rtStart,
 	if (atpf > 0) {
 		m_fps = 10000000.0 / atpf;
 		m_pSubPicQueue->SetFPS(m_fps);
+	}
+
+	const int stereoOffset = GetStereoSubtitlesOffset(rtStart);
+	if (!xOffsetInPixels) {
+		xOffsetInPixels = stereoOffset;
 	}
 
 	return AlphaBltSubPic(viewportRect, croppedVideoRect, xOffsetInPixels);
@@ -199,7 +208,38 @@ HRESULT CMPCVRAllocatorPresenter::Render11(
 	return RenderEx3(rtStart, rtStop, atpf, croppedVideoRect, originalVideoRect, viewportRect, videoStretchFactor, xOffsetInPixels, flags);
 }
 
+// IMediaSideData
+
+STDMETHODIMP CMPCVRAllocatorPresenter::SetSideData(GUID guidType, const BYTE* pData, size_t size)
+{
+	if (guidType == IID_MediaOffset3D) {
+		return AddMediaOffset3D(pData, size);
+	}
+
+	if (CComQIPtr<IMediaSideData> pMediaSideData = m_pMPCVR.p) {
+		return pMediaSideData->SetSideData(guidType, pData, size);
+	}
+
+	return E_NOTIMPL;
+}
+
+STDMETHODIMP CMPCVRAllocatorPresenter::GetSideData(GUID guidType, const BYTE** pData, size_t* pSize)
+{
+	if (CComQIPtr<IMediaSideData> pMediaSideData = m_pMPCVR.p) {
+		return pMediaSideData->GetSideData(guidType, pData, pSize);
+	}
+
+	return E_NOTIMPL;
+}
+
 // IAllocatorPresenter
+
+STDMETHODIMP_(void) CMPCVRAllocatorPresenter::SetSubPicProvider(ISubPicProvider* pSubPicProvider)
+{
+	__super::SetSubPicProvider(pSubPicProvider);
+
+	UpdateStereoProperties(CComQIPtr<IBaseFilter>(m_pMPCVR.p));
+}
 
 STDMETHODIMP CMPCVRAllocatorPresenter::CreateRenderer(IUnknown** ppRenderer)
 {
@@ -310,7 +350,13 @@ STDMETHODIMP_(bool) CMPCVRAllocatorPresenter::GetFlip()
 
 STDMETHODIMP_(SIZE) CMPCVRAllocatorPresenter::GetVideoSize()
 {
-	SIZE size = {0, 0};
+	SIZE size = {};
+	if (CComQIPtr<IExFilterConfig> pIExFilterConfig = m_pMPCVR.p) {
+		static_assert(sizeof(__int64) == sizeof(size));
+		if (SUCCEEDED(pIExFilterConfig->Flt_GetInt64("originalVideoSize", (__int64*)&size))) {
+			return size;
+		}
+	}
 	if (CComQIPtr<IBasicVideo> pBV = m_pMPCVR.p) {
 		// Final size of the video, after all scaling and cropping operations
 		// This is also aspect ratio adjusted
@@ -380,7 +426,7 @@ STDMETHODIMP CMPCVRAllocatorPresenter::ClearPixelShaders(int target)
 	return hr;
 }
 
-BYTE* WriteChunk(BYTE* dst, const uint32_t code, const int32_t size, BYTE* data)
+static BYTE* WriteChunk(BYTE* dst, const uint32_t code, const int32_t size, BYTE* data)
 {
 	memcpy(dst, &code, 4);
 	dst += 4;
@@ -460,6 +506,9 @@ STDMETHODIMP_(void) CMPCVRAllocatorPresenter::SetStereo3DSettings(Stereo3DSettin
 			pIExFilterConfig->Flt_SetInt("stereo3dTransform", m_Stereo3DSets.iTransform);
 		}
 	}
+
+	// SetSubPicProvider() is not called when an external subtitle renderer is connected
+	UpdateStereoProperties(CComQIPtr<IBaseFilter>(m_pMPCVR.p));
 }
 
 STDMETHODIMP_(void) CMPCVRAllocatorPresenter::SetExtraSettings(ExtraRendererSettings* pExtraSets)

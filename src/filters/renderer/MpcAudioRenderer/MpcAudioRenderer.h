@@ -163,7 +163,7 @@ public:
 	STDMETHODIMP CreatePage(const GUID& guid, IPropertyPage** ppPage) override;
 
 	// === IMpcAudioRendererFilter
-	STDMETHODIMP                  Apply() override;
+	STDMETHODIMP                  SaveSettings() override;
 	STDMETHODIMP                  SetWasapiMode(INT nValue) override;
 	STDMETHODIMP_(INT)            GetWasapiMode() override;
 	STDMETHODIMP                  SetWasapiMethod(INT nValue) override;
@@ -337,6 +337,7 @@ private:
 		int samplerate  = 0;
 	};
 	AudioFormats m_input_params, m_output_params;
+	CSimpleBuffer<BYTE> m_TempBuffer;
 
 	void WasapiQueueAdd(std::unique_ptr<CPacket>& p);
 

@@ -1,10 +1,4 @@
 /*
- * Format Conversion Utils
- * Copyright (c) 2000, 2001 Fabrice Bellard
- * Copyright (c) 2002-2004 Michael Niedermayer <michaelni@gmx.at>
- *
- * MMX optimization by Nick Kurshev <nickols_k@mail.ru>
- *
  * This file is part of FFmpeg.
  *
  * FFmpeg is free software; you can redistribute it and/or
@@ -22,18 +16,22 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "libavutil/attributes.h"
-#include "libavutil/cpu.h"
-#include "libavutil/x86/cpu.h"
-#include "libavcodec/fmtconvert.h"
+#ifndef AVUTIL_FRAME_INTERNAL_H
+#define AVUTIL_FRAME_INTERNAL_H
 
-void ff_int32_to_float_fmul_scalar_sse2(float *dst, const int32_t *src, float mul, int len);
+#include <stddef.h>
 
-av_cold void ff_fmt_convert_init_x86(FmtConvertContext *c)
-{
-    int cpu_flags = av_get_cpu_flags();
+#include "buffer.h"
+#include "frame.h"
 
-    if (EXTERNAL_SSE2(cpu_flags)) {
-        c->int32_to_float_fmul_scalar = ff_int32_to_float_fmul_scalar_sse2;
-    }
-}
+/**
+ * Allocate the buffer of a video frame like av_frame_get_buffer().
+ *
+ * @param alloc  allocates the buffer, av_buffer_alloc() is used if NULL
+ * @param opaque passed to alloc
+ */
+int ff_frame_get_video_buffer(AVFrame *frame, int align,
+                              AVBufferRef *(*alloc)(void *opaque, size_t size),
+                              void *opaque);
+
+#endif /* AVUTIL_FRAME_INTERNAL_H */

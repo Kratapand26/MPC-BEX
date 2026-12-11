@@ -276,8 +276,8 @@ static const MPCSampleFormat SamplefmtToMPC[SAMPLE_FMT_NB] = {
 	SF_FLOAT, // <-- SAMPLE_FMT_DBLP
 	SF_PCM32, // <-- SAMPLE_FMT_S64
 	SF_PCM32, // <-- SAMPLE_FMT_S64P
+	SF_FLOAT, // <-- SAMPLE_FMT_DSD
 	SF_PCM24, // <-- SAMPLE_FMT_S24
-//  SF_PCM24  // <-- SAMPLE_FMT_S24P
 };
 
 static const SampleFormat MPCtoSamplefmt[sfcount] = {
@@ -804,7 +804,7 @@ HRESULT CMpaDecFilter::ProcessFFmpeg(enum AVCodecID nCodecId, BOOL bEOF/* = FALS
 			SampleFormat samplefmt = SAMPLE_FMT_NONE;
 
 			REFERENCE_TIME rtStart = INVALID_TIME;
-			size_t decodedSize = {};
+			size_t decodedSize = 0;
 			while (S_OK == (hr = m_FFAudioDec.ReceiveData(m_FFAudioDecodedBuffer, decodedSize, samplefmt, rtStart))) {
 				if (decodedSize) {
 					hr = Deliver(m_FFAudioDecodedBuffer.data(), decodedSize, rtStart, samplefmt,
@@ -849,7 +849,7 @@ HRESULT CMpaDecFilter::ProcessFFmpeg(enum AVCodecID nCodecId, BOOL bEOF/* = FALS
 			SampleFormat samplefmt = SAMPLE_FMT_NONE;
 
 			REFERENCE_TIME rtStart = INVALID_TIME;
-			size_t decodedSize = {};
+			size_t decodedSize = 0;
 			while (S_OK == (hr = m_FFAudioDec.ReceiveData(m_FFAudioDecodedBuffer, decodedSize, samplefmt, rtStart))) {
 				if (decodedSize) {
 					hr = Deliver(m_FFAudioDecodedBuffer.data(), decodedSize, rtStart, samplefmt,
@@ -1616,7 +1616,7 @@ HRESULT CMpaDecFilter::GetDeliveryBuffer(IMediaSample** pSample, BYTE** pData)
 	return S_OK;
 }
 
-HRESULT CMpaDecFilter::Deliver(BYTE* pBuff, const size_t size, const REFERENCE_TIME rtStartInput, const SampleFormat sfmt, const DWORD nSamplesPerSec, const WORD nChannels, DWORD dwChannelMask/* = 0*/)
+HRESULT CMpaDecFilter::Deliver(const BYTE* pBuff, const size_t size, const REFERENCE_TIME rtStartInput, const SampleFormat sfmt, const DWORD nSamplesPerSec, const WORD nChannels, DWORD dwChannelMask/* = 0*/)
 {
 	if (m_bFlushing) {
 		return S_FALSE;
@@ -1661,8 +1661,6 @@ HRESULT CMpaDecFilter::Deliver(BYTE* pBuff, const size_t size, const REFERENCE_T
 	MPCSampleFormat out_mpcsf = SelectOutputFormat(SamplefmtToMPC[sfmt]);
 	const SampleFormat out_sf = MPCtoSamplefmt[out_mpcsf];
 
-	BYTE*  pDataIn  = pBuff;
-
 	CMediaType mt = CreateMediaType(out_mpcsf, nSamplesPerSec, nChannels, dwChannelMask);
 	WAVEFORMATEX* wfe = (WAVEFORMATEX*)mt.Format();
 
@@ -1699,16 +1697,16 @@ HRESULT CMpaDecFilter::Deliver(BYTE* pBuff, const size_t size, const REFERENCE_T
 
 	switch (out_mpcsf) {
 		case SF_PCM16:
-			convert_to_int16(sfmt, nChannels, nSamples, pDataIn, (int16_t*)pDataOut);
+			convert_to_int16(sfmt, nChannels, nSamples, pBuff, (int16_t*)pDataOut);
 			break;
 		case SF_PCM24:
-			convert_to_int24(sfmt, nChannels, nSamples, pDataIn, pDataOut);
+			convert_to_int24(sfmt, nChannels, nSamples, pBuff, pDataOut);
 			break;
 		case SF_PCM32:
-			convert_to_int32(sfmt, nChannels, nSamples, pDataIn, (int32_t*)pDataOut);
+			convert_to_int32(sfmt, nChannels, nSamples, pBuff, (int32_t*)pDataOut);
 			break;
 		case SF_FLOAT:
-			convert_to_float(sfmt, nChannels, nSamples, pDataIn, (float*)pDataOut);
+			convert_to_float(sfmt, nChannels, nSamples, pBuff, (float*)pDataOut);
 			break;
 	}
 
@@ -1855,7 +1853,7 @@ HRESULT CMpaDecFilter::DeliverBitstream(BYTE* pBuff, const int size, const REFER
 	return m_pOutput->Deliver(pOut);
 }
 
-HRESULT CMpaDecFilter::AC3Encode(BYTE* pBuff, const size_t size, REFERENCE_TIME rtStartInput, const SampleFormat sfmt, const DWORD nSamplesPerSec, const WORD nChannels, const DWORD dwChannelMask)
+HRESULT CMpaDecFilter::AC3Encode(const BYTE* pBuff, const size_t size, REFERENCE_TIME rtStartInput, const SampleFormat sfmt, const DWORD nSamplesPerSec, const WORD nChannels, const DWORD dwChannelMask)
 {
 	DWORD new_layout     = m_AC3Enc.SelectLayout(dwChannelMask);
 	WORD  new_channels   = av_popcount(new_layout);
@@ -1881,6 +1879,9 @@ HRESULT CMpaDecFilter::AC3Encode(BYTE* pBuff, const size_t size, REFERENCE_TIME 
 		m_Mixer.UpdateInput(sfmt, dwChannelMask, nSamplesPerSec);
 		m_Mixer.UpdateOutput(SAMPLE_FMT_FLT, new_layout, new_samplerate);
 		int added = m_Mixer.CalcOutSamples(nSamples) * new_channels;
+		if (added <= 0) {
+			return E_FAIL;
+		}
 		m_encbuff.resize(remain + added);
 		p = m_encbuff.data() + remain;
 
@@ -2149,15 +2150,50 @@ HRESULT CMpaDecFilter::CheckInputType(const CMediaType* mtIn)
 				}
 			}
 		}
-	} else if (mtIn->subtype == MEDIASUBTYPE_PS2_ADPCM) {
-		WAVEFORMATEXPS2* wfe = (WAVEFORMATEXPS2*)mtIn->Format();
-		if (wfe->dwInterleave & 0xf) { // has to be a multiple of the block size (16 bytes)
-			return VFW_E_TYPE_NOT_ACCEPTED;
-		}
-	} else if (mtIn->subtype == MEDIASUBTYPE_IEEE_FLOAT) {
-		WAVEFORMATEX* wfe = (WAVEFORMATEX*)mtIn->Format();
-		if (wfe->wBitsPerSample != 64) {    // only for 64-bit float PCM
-			return VFW_E_TYPE_NOT_ACCEPTED; // not needed any decoders for 32-bit float
+	}
+	else {
+		DWORD fourcc = 0;
+		if (GetMediaSubtypeFourcc(mtIn->subtype, fourcc) && mtIn->FormatLength() >= sizeof(WAVEFORMATEX)) {
+			WAVEFORMATEX* wfe = (WAVEFORMATEX*)mtIn->Format();
+
+			switch (fourcc) {
+			case WAVE_FORMAT_PS2_ADPCM:
+				if (mtIn->FormatLength() < sizeof(WAVEFORMATEXPS2)
+					|| ((WAVEFORMATEXPS2*)wfe)->dwInterleave & 0xf) // has to be a multiple of the block size (16 bytes)
+				{
+					return VFW_E_TYPE_NOT_ACCEPTED;
+				}
+				break;
+			case FCC('NONE'):
+				if (wfe->wBitsPerSample != 8) {
+					return VFW_E_TYPE_NOT_ACCEPTED;
+				}
+				break;
+			case MAKEFOURCC('r','a','w',0x20):
+			case FCC('twos'):
+			case FCC('sowt'):
+				if (wfe->wBitsPerSample != 16 && wfe->wBitsPerSample != 8) {
+					return VFW_E_TYPE_NOT_ACCEPTED;
+				}
+				break;
+			case FCC('in24'):
+				if (wfe->wBitsPerSample != 24) {
+					return VFW_E_TYPE_NOT_ACCEPTED;
+				}
+				break;
+			case FCC('in32'):
+			case FCC('fl32'):
+				if (wfe->wBitsPerSample != 32) {
+					return VFW_E_TYPE_NOT_ACCEPTED;
+				}
+				break;
+			case WAVE_FORMAT_IEEE_FLOAT: // only for 64-bit float WAVE PCM, not needed any decoders for 32-bit float
+			case FCC('fl64'):
+				if (wfe->wBitsPerSample != 64) {
+					return VFW_E_TYPE_NOT_ACCEPTED;
+				}
+				break;
+			}
 		}
 	}
 
