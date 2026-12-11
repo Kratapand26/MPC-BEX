@@ -32,6 +32,7 @@
 #include "DSUtil/Packet.h"
 #include <ExtLib/libbs2b/bs2bclass.h>
 
+#include <atomic>
 #include <optional>
 
 #define MpcAudioRendererName L"MPC Audio Renderer"
@@ -52,6 +53,8 @@ class __declspec(uuid("601D2A2B-9CDE-40bd-8650-0485E3522727"))
 {
 	CCritSec          m_csResampler;
 	CCritSec          m_csRender;
+	CCritSec          m_csRenderThread;
+	CCritSec          m_csReleaseTimer;
 	CCritSec          m_csProps;
 	CCritSec          m_csCheck;
 	CCritSec          m_csAudioClock;
@@ -99,8 +102,8 @@ public:
 	size_t WasapiQueueSize();
 	void WaitFinish();
 
-	bool m_bReleased             = false;
-	HANDLE m_hReleaseTimerHandle = nullptr;
+	std::atomic<bool> m_bReleased = false;
+	HANDLE m_hReleaseTimerHandle  = nullptr;
 
 	void StartReleaseTimer();
 	void EndReleaseTimer();
@@ -220,8 +223,8 @@ private:
 
 	// CMpcAudioRenderer WASAPI methods
 	HRESULT GetAudioDevice(const BOOL bForceUseDefaultDevice);
-	HRESULT InitAudioClient();
-	HRESULT CreateAudioClient(const BOOL bForceUseDefaultDevice = FALSE);
+	HRESULT InitAudioClient(bool bUnlockRender = false);
+	HRESULT CreateAudioClient(const BOOL bForceUseDefaultDevice = FALSE, bool bUnlockRender = false);
 	HRESULT CheckAudioClient(const WAVEFORMATEX *pWaveFormatEx);
 	HRESULT CreateRenderClient(WAVEFORMATEX *pWaveFormatEx, const BOOL bCheckFormat = TRUE);
 
@@ -262,7 +265,7 @@ private:
 	REFERENCE_TIME     m_hnsBufferDuration;
 	UINT32             m_nFramesInBuffer;
 	size_t             m_nMaxWasapiQueueSize;
-	bool               m_bIsAudioClientStarted;
+	std::atomic<bool>  m_bIsAudioClientStarted;
 	BOOL               m_bIsBitstream;
 	BITSTREAM_MODE     m_BitstreamMode;
 	BOOL               m_bUseBitExactOutput;
@@ -273,7 +276,7 @@ private:
 	BOOL               m_bDummyChannels;
 	BOOL               m_bPauseKeepActive;
 	uint32_t           m_nWhiteNoiseSeed;
-	FILTER_STATE       m_filterState;
+	std::atomic<FILTER_STATE> m_filterState;
 	float              m_fLowLatencyMS;
 
 	CComPtr<IMMDeviceEnumerator> m_pMMDeviceEnumerator;
@@ -287,7 +290,7 @@ private:
 	static DWORD WINAPI RenderThreadEntryPoint(LPVOID lpParameter);
 	DWORD               RenderThread();
 	DWORD               m_nThreadId;
-	BOOL                m_bThreadPaused;
+	std::atomic<BOOL>   m_bThreadPaused;
 	HRESULT             StopRendererThread();
 	HRESULT             StartRendererThread();
 	HRESULT             PauseRendererThread();
@@ -305,8 +308,8 @@ private:
 	CAMEvent            m_FlushEvent;
 	BOOL                m_bFlushing;
 
-	BOOL                m_bNeedReinitialize;
-	BOOL                m_bNeedReinitializeFull;
+	std::atomic<BOOL>   m_bNeedReinitialize;
+	std::atomic<BOOL>   m_bNeedReinitializeFull;
 
 	std::vector<WORD>   m_wBitsPerSampleList;
 	std::vector<WORD>   m_nChannelsList;

@@ -591,6 +591,8 @@ DWORD WINAPI CMpcAudioRenderer::RenderThreadEntryPoint(LPVOID lpParameter)
 
 HRESULT CMpcAudioRenderer::StopRendererThread()
 {
+	CAutoLock cThreadLock(&m_csRenderThread);
+
 	if (m_hRenderThread) {
 		SetEvent(m_hStopRenderThreadEvent);
 		if (WaitForSingleObject(m_hRenderThread, 1000) == WAIT_TIMEOUT) {
@@ -599,6 +601,7 @@ HRESULT CMpcAudioRenderer::StopRendererThread()
 
 		CloseHandle(m_hRenderThread);
 		m_hRenderThread = nullptr;
+		m_bThreadPaused = FALSE;
 	}
 
 	return S_OK;
@@ -606,7 +609,13 @@ HRESULT CMpcAudioRenderer::StopRendererThread()
 
 HRESULT CMpcAudioRenderer::StartRendererThread()
 {
+	CAutoLock cThreadLock(&m_csRenderThread);
+
 	if (!m_hRenderThread) {
+		m_bThreadPaused = FALSE;
+		ResetEvent(m_hStopRenderThreadEvent);
+		ResetEvent(m_hPauseEvent);
+		ResetEvent(m_hResumeEvent);
 		m_hRenderThread = ::CreateThread(nullptr, 0, RenderThreadEntryPoint, (LPVOID)this, 0, &m_nThreadId);
 		return m_hRenderThread ? S_OK : E_FAIL;
 	} else if (m_bThreadPaused) {
@@ -619,6 +628,8 @@ HRESULT CMpcAudioRenderer::StartRendererThread()
 
 HRESULT CMpcAudioRenderer::PauseRendererThread()
 {
+	CAutoLock cThreadLock(&m_csRenderThread);
+
 	if (m_bThreadPaused) {
 		return S_OK;
 	}
@@ -685,7 +696,7 @@ DWORD CMpcAudioRenderer::RenderThread()
 
 		switch (result) {
 			case WAIT_TIMEOUT: // timed out after a 1 second wait
-				if (m_WasapiMethod == WASAPI_METHOD::EVENT && m_pRenderClient) {
+				if (m_filterState == State_Running && m_bIsAudioClientStarted && m_WasapiMethod == WASAPI_METHOD::EVENT && m_pRenderClient) {
 					SetReinitializeAudioDevice(TRUE);
 				}
 				break;
@@ -769,6 +780,10 @@ STDMETHODIMP CMpcAudioRenderer::Run(REFERENCE_TIME rtStart)
 	m_rtStartTime = rtStart;
 
 	EndReleaseTimer();
+
+	if (m_bIsAudioClientStarted && m_hRenderThread && m_bThreadPaused) {
+		StartRendererThread();
+	}
 
 	if (m_hRendererNeedMoreData) {
 		SetEvent(m_hRendererNeedMoreData);
@@ -1475,7 +1490,8 @@ HRESULT CMpcAudioRenderer::Transform(IMediaSample *pMediaSample)
 #endif
 
 	if (m_filterState == State_Stopped
-			|| !m_hRenderThread) {
+			|| !m_hRenderThread
+			|| m_FlushEvent.Check()) {
 		return S_FALSE;
 	}
 
@@ -1871,7 +1887,7 @@ HRESULT CMpcAudioRenderer::GetAudioDevice(const BOOL bForceUseDefaultDevice)
 	return E_FAIL;
 }
 
-HRESULT CMpcAudioRenderer::InitAudioClient()
+HRESULT CMpcAudioRenderer::InitAudioClient(bool bUnlockRender/* = false*/)
 {
 	DLog(L"CMpcAudioRenderer::InitAudioClient()");
 
@@ -1884,7 +1900,13 @@ HRESULT CMpcAudioRenderer::InitAudioClient()
 	}
 
 	if (m_pAudioClient) {
-		PauseRendererThread();
+		if (bUnlockRender) {
+			m_csRender.Unlock();
+			PauseRendererThread();
+			m_csRender.Lock();
+		} else {
+			PauseRendererThread();
+		}
 		m_bIsAudioClientStarted = false;
 
 		SAFE_RELEASE(m_pAudioClient);
@@ -1913,7 +1935,7 @@ HRESULT CMpcAudioRenderer::InitAudioClient()
 	return hr;
 }
 
-HRESULT CMpcAudioRenderer::CreateAudioClient(const BOOL bForceUseDefaultDevice/* = FALSE*/)
+HRESULT CMpcAudioRenderer::CreateAudioClient(const BOOL bForceUseDefaultDevice/* = FALSE*/, bool bUnlockRender/* = false*/)
 {
 	HRESULT hr = S_OK;
 	if (!m_pMMDevice) {
@@ -1924,7 +1946,7 @@ HRESULT CMpcAudioRenderer::CreateAudioClient(const BOOL bForceUseDefaultDevice/*
 	}
 
 	if (!m_pAudioClient) {
-		hr = InitAudioClient();
+		hr = InitAudioClient(bUnlockRender);
 	}
 
 	return hr;
@@ -1940,7 +1962,7 @@ HRESULT CMpcAudioRenderer::CheckAudioClient(const WAVEFORMATEX *pWaveFormatEx)
 	BOOL bForceUseDefaultDevice = FALSE;
 
 again:
-	HRESULT hr = CreateAudioClient(bForceUseDefaultDevice);
+	HRESULT hr = CreateAudioClient(bForceUseDefaultDevice, true);
 	if (FAILED(hr)) {
 		DLog(L"CMpcAudioRenderer::CheckAudioClient() - audio client initialization error");
 		return hr;
@@ -2007,7 +2029,7 @@ again:
 						CreateFormat(wfexAsIs, pWaveFormatEx->wBitsPerSample, nChannels, dwChannelMask, pWaveFormatEx->nSamplesPerSec);
 
 						ReleaseAudio();
-						hr = InitAudioClient();
+						hr = InitAudioClient(true);
 						if (SUCCEEDED(hr)) {
 #ifdef DEBUG_OR_LOG
 							DLog(L"    Trying format:");
@@ -2166,7 +2188,7 @@ again:
 	if (bInitNeed) {
 		ReleaseAudio();
 
-		hr = InitAudioClient();
+		hr = InitAudioClient(true);
 		if (SUCCEEDED(hr)) {
 			hr = CreateRenderClient(m_pWaveFormatExOutput, m_bAltCheckFormat);
 		}
@@ -2388,7 +2410,9 @@ HRESULT CMpcAudioRenderer::CreateRenderClient(WAVEFORMATEX *pWaveFormatEx, const
 		hr = m_pAudioClient->GetBufferSize(&m_nFramesInBuffer);
 
 		// throw away this IAudioClient
+		m_csRender.Unlock();
 		PauseRendererThread();
+		m_csRender.Lock();
 		m_bIsAudioClientStarted = false;
 
 		SAFE_RELEASE(m_pRenderClient);
@@ -2396,7 +2420,7 @@ HRESULT CMpcAudioRenderer::CreateRenderClient(WAVEFORMATEX *pWaveFormatEx, const
 		SAFE_RELEASE(m_pAudioClock);
 		SAFE_RELEASE(m_pAudioClient);
 		if (SUCCEEDED(hr)) {
-			hr = InitAudioClient();
+			hr = InitAudioClient(true);
 		}
 
 		// calculate the new aligned buffer duration and set the same periodicity
@@ -2825,6 +2849,8 @@ HRESULT CMpcAudioRenderer::StartAudioClient()
 {
 	HRESULT hr = S_OK;
 
+	CAutoLock cRenderLock(&m_csRender);
+
 	if (m_pAudioClient) {
 		if (!m_bIsAudioClientStarted) {
 			DLog(L"CMpcAudioRenderer::StartAudioClient()");
@@ -2839,6 +2865,7 @@ HRESULT CMpcAudioRenderer::StartAudioClient()
 				return hr;
 			}
 			m_bIsAudioClientStarted = true;
+			m_bReleased = false;
 		} else {
 			DLog(L"CMpcAudioRenderer::StartAudioClient() - already started");
 		}
@@ -2918,7 +2945,8 @@ HRESULT CMpcAudioRenderer::ReinitializeAudioDevice(BOOL bFullInitialization/* = 
 		}
 	}
 
-	m_bNeedReinitialize = m_bNeedReinitializeFull = FALSE;
+	m_bNeedReinitialize = FALSE;
+	m_bNeedReinitializeFull = FALSE;
 
 	return hr;
 }
@@ -3275,13 +3303,13 @@ void CMpcAudioRenderer::WaitFinish()
 
 	for (;;) {
 		if (m_bNeedReinitialize || m_bNeedReinitializeFull
-				|| m_filterState == State_Stopped || !m_hRenderThread
+				|| m_filterState != State_Running || !m_hRenderThread
 				|| m_bFlushing
 				|| !WasapiQueueSize()) {
 			break;
 		}
 
-		Sleep(m_hnsBufferDuration / 10000);
+		Sleep(std::max<DWORD>(1, DWORD(m_hnsBufferDuration / 10000)));
 	}
 }
 
@@ -3294,7 +3322,9 @@ static VOID CALLBACK TimerCallbackFunc(PVOID lpParameter, BOOLEAN TimerOrWaitFir
 
 void CMpcAudioRenderer::StartReleaseTimer()
 {
-	if (m_bReleaseDeviceIdle && !m_bPauseKeepActive && !m_hReleaseTimerHandle) {
+	CAutoLock cTimerLock(&m_csReleaseTimer);
+
+	if (m_bReleaseDeviceIdle && !m_bPauseKeepActive && m_filterState != State_Running && !m_hReleaseTimerHandle) {
 		std::ignore = CreateTimerQueueTimer(&m_hReleaseTimerHandle,
 											nullptr,
 											TimerCallbackFunc,
@@ -3307,11 +3337,15 @@ void CMpcAudioRenderer::StartReleaseTimer()
 
 void CMpcAudioRenderer::EndReleaseTimer()
 {
-	CAutoLock cRenderLock(&m_csRender);
-
-	if (m_hReleaseTimerHandle) {
-		std::ignore = DeleteTimerQueueTimer(nullptr, m_hReleaseTimerHandle, INVALID_HANDLE_VALUE);
+	HANDLE hTimer = nullptr;
+	{
+		CAutoLock cTimerLock(&m_csReleaseTimer);
+		hTimer = m_hReleaseTimerHandle;
 		m_hReleaseTimerHandle = nullptr;
+	}
+
+	if (hTimer) {
+		std::ignore = DeleteTimerQueueTimer(nullptr, hTimer, INVALID_HANDLE_VALUE);
 	}
 }
 
@@ -3319,25 +3353,52 @@ void CMpcAudioRenderer::ReleaseDevice()
 {
 	DLog(L"CMpcAudioRenderer::ReleaseDevice()");
 
-	CAutoLock cRenderLock(&m_csRender);
+	auto DeletePendingTimer = [this]() {
+		HANDLE hTimer = nullptr;
+		{
+			CAutoLock cTimerLock(&m_csReleaseTimer);
+			hTimer = m_hReleaseTimerHandle;
+			m_hReleaseTimerHandle = nullptr;
+		}
+		if (hTimer) {
+			std::ignore = DeleteTimerQueueTimer(nullptr, hTimer, nullptr);
+		}
+	};
 
-	m_bReleased = true;
-
-	PauseRendererThread();
-	m_bIsAudioClientStarted = false;
-
-	m_pSyncClock->UnSlave();
-
-	if (IsExclusiveMode()) {
-		SAFE_RELEASE(m_pRenderClient);
-		SAFE_RELEASE(m_pAudioClock);
-		SAFE_RELEASE(m_pAudioClient);
-	} else if (m_pAudioClient) {
-		m_pAudioClient->Stop();
+	if (m_filterState == State_Running) {
+		DeletePendingTimer();
+		return;
 	}
 
-	std::ignore = DeleteTimerQueueTimer(nullptr, m_hReleaseTimerHandle, nullptr);
-	m_hReleaseTimerHandle = nullptr;
+	PauseRendererThread();
+
+	bool bResumeRenderThread = false;
+	{
+		CAutoLock cRenderLock(&m_csRender);
+
+		if (m_filterState != State_Running) {
+			m_bReleased = true;
+			m_bIsAudioClientStarted = false;
+
+			m_pSyncClock->UnSlave();
+
+			if (IsExclusiveMode()) {
+				SAFE_RELEASE(m_pRenderClient);
+				SAFE_RELEASE(m_pAudioClock);
+				SAFE_RELEASE(m_pAudioClient);
+			} else if (m_pAudioClient) {
+				m_pAudioClient->Stop();
+			}
+		} else {
+			bResumeRenderThread = m_bIsAudioClientStarted && m_bThreadPaused;
+		}
+	}
+
+	if (bResumeRenderThread) {
+		StartRendererThread();
+	}
+
+	DeletePendingTimer();
 }
 
 void CMpcAudioRenderer::ApplyVolumeBalance(BYTE* pData, UINT32 size)
