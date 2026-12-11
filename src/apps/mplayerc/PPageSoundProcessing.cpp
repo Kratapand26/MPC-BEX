@@ -472,6 +472,7 @@ void CPPageSoundProcessing::OnBnClickedStereoSpeakers()
 	m_sldSurround.SetPos(0);
 
 	m_sldGain.SetPos(0);
+	SelectByItemData(m_cmbDialogueEnhance, 0);
 	m_chkAutoVolumeControl.SetCheck(BST_UNCHECKED);
 
 	m_chkAudioFilters.SetCheck(BST_CHECKED);
@@ -500,6 +501,7 @@ void CPPageSoundProcessing::OnBnClickedDefault()
 	m_sldSurround.SetPos(0);
 
 	m_sldGain.SetPos(0);
+	SelectByItemData(m_cmbDialogueEnhance, 0);
 	m_chkAutoVolumeControl.SetCheck(BST_UNCHECKED);
 	m_chkNormBoostAudio.SetCheck(BST_CHECKED);
 	m_sldNormLevel.SetPos(75);

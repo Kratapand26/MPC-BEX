@@ -376,7 +376,7 @@ HRESULT CAudioSwitcherFilter::Transform(IMediaSample* pIn, IMediaSample* pOut)
 			audio_data = (BYTE*)m_buffer.Data();
 			audio_sampleformat = SAMPLE_FMT_FLT;
 		}
-		m_DialogueEnhancer.SetFormat(audio_samplerate, audio_layout);
+		m_DialogueEnhancer.SetFormat(audio_samplerate, audio_layout, audio_channels);
 		m_DialogueEnhancer.Process((float*)audio_data, audio_samples, audio_channels);
 	}
 
@@ -813,6 +813,7 @@ STDMETHODIMP CAudioSwitcherFilter::SetAudioFiltersNotForStereo(bool bDisableForS
 STDMETHODIMP CAudioSwitcherFilter::SetDialogueEnhance(int nLevel)
 {
 	CAutoLock cAutoLock(&m_csTransform);
+	nLevel = std::clamp(nLevel, (int)DIALOGUE_ENHANCE_OFF, (int)DIALOGUE_ENHANCE_HIGH);
 	m_nDialogueEnhanceLevel = nLevel;
 	m_DialogueEnhancer.SetLevel(nLevel);
 	return S_OK;

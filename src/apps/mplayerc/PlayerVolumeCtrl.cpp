@@ -241,7 +241,10 @@ void CVolumeCtrl::OnNMCustomdraw(NMHDR* pNMHDR, LRESULT* pResult)
 						CRect r_volume(rc);
 						r_volume.DeflateRect(&DeflateRect);
 						const int width_volume = r_volume.Width() - 9;
-						const int nVolPos = rc.left + (nVolume * width_volume / 100) + 4;
+						int nRangeMin = 0, nRangeMax = 100;
+						GetRange(nRangeMin, nRangeMax);
+						const int nRangeSpan = std::max(1, nRangeMax - nRangeMin);
+						const int nVolPos = rc.left + MulDiv(std::max(0, nVolume - nRangeMin), width_volume, nRangeSpan) + 4;
 
 						if (m_VolumeGradient.Size()) {
 							m_VolumeGradient.Paint(&imageDC, rc, 0);
@@ -261,7 +264,9 @@ void CVolumeCtrl::OnNMCustomdraw(NMHDR* pNMHDR, LRESULT* pResult)
 							imageDC.GradientFill(tv, 2, &gr, 1, GRADIENT_FILL_RECT_H);
 						}
 
-						const COLORREF p3 = nVolPos > 30 ? imageDC.GetPixel(nVolPos, 0) : imageDC.GetPixel(30, 0);
+						const int nPixelMax = std::max(0, r_volume.Width() - 1);
+						const int nSampleX = std::clamp(nVolPos, std::min(30, nPixelMax), nPixelMax);
+						const COLORREF p3 = imageDC.GetPixel(nSampleX, 0);
 						CPen penLeft(p2 == 0x00ff00ff ? PS_NULL : PS_SOLID, 0, p3);
 
 						{

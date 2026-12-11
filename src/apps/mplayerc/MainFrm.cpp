@@ -658,7 +658,7 @@ CMainFrame::CMainFrame() :
 	m_abRepeatPositionAEnabled(false),
 	m_abRepeatPositionBEnabled(false)
 {
-	m_Lcd.SetVolumeRange(0, 100);
+	m_Lcd.SetVolumeRange(0, 200);
 
 	// Remove the lines-splitters between bars
 	afxData.cyBorder2 = 0;
@@ -8944,15 +8944,23 @@ void CMainFrame::OnPlaySetCustomRate()
 	if (m_eMediaLoadState != MLS_LOADED || m_bIsLiveOnline) {
 		return;
 	}
+	if (GetPlaybackMode() != PM_FILE && (GetPlaybackMode() != PM_DVD || m_iDVDDomain != DVD_DOMAIN_Title)) {
+		return;
+	}
 
-	CAppSettings& s = AfxGetAppSettings();
-	double targetRate = (fabs(m_PlaybackRate - s.dCustomSpeedRate) > 0.001) ? s.dCustomSpeedRate : 1.0;
+	const CAppSettings& s = AfxGetAppSettings();
+	const double customRate = std::clamp(s.dCustomSpeedRate, MINRATE, MAXRATE);
+	const double targetRate = (fabs(m_PlaybackRate - customRate) > 0.001) ? customRate : 1.0;
 	SetPlayingRate(targetRate);
 }
 
 void CMainFrame::OnUpdatePlaySetCustomRate(CCmdUI* pCmdUI)
 {
-	pCmdUI->Enable(m_eMediaLoadState == MLS_LOADED && !m_bIsLiveOnline);
+	const bool bEnabled = m_eMediaLoadState == MLS_LOADED
+		&& !m_bIsLiveOnline
+		&& (GetPlaybackMode() == PM_FILE || (GetPlaybackMode() == PM_DVD && m_iDVDDomain == DVD_DOMAIN_Title));
+	pCmdUI->Enable(bEnabled);
+	pCmdUI->SetCheck(bEnabled && fabs(m_PlaybackRate - AfxGetAppSettings().dCustomSpeedRate) <= 0.001 && fabs(m_PlaybackRate - 1.0) > 0.001);
 }
 
 void CMainFrame::SetAudioDelay(REFERENCE_TIME rtShift)
@@ -9455,26 +9463,25 @@ void CMainFrame::OnAutoVolumeControl()
 
 void CMainFrame::OnDialogueEnhance()
 {
-	if (m_nSessionDialogueEnhanceLevel < 0) {
-		m_nSessionDialogueEnhanceLevel = AfxGetAppSettings().nDialogueEnhanceLevel;
-	}
-	m_nSessionDialogueEnhanceLevel = (m_nSessionDialogueEnhanceLevel + 1) % 4; // Off -> Low -> Med -> High -> Off (per-video session only)
-
 	if (CComQIPtr<IAudioSwitcherFilter> pASF = m_pSwitcherFilter.p) {
+		if (m_nSessionDialogueEnhanceLevel < 0 || m_nSessionDialogueEnhanceLevel > 3) {
+			m_nSessionDialogueEnhanceLevel = std::clamp(AfxGetAppSettings().nDialogueEnhanceLevel, 0, 3);
+		}
+		m_nSessionDialogueEnhanceLevel = (m_nSessionDialogueEnhanceLevel + 1) % 4; // Off -> Low -> Med -> High -> Off (per-video session only)
 		pASF->SetDialogueEnhance(m_nSessionDialogueEnhanceLevel);
-	}
 
-	CString levelStr;
-	switch (m_nSessionDialogueEnhanceLevel) {
-	case 1: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_LOW); break;
-	case 2: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_MED); break;
-	case 3: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_HIGH); break;
-	default: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_OFF); break;
-	}
+		CString levelStr;
+		switch (m_nSessionDialogueEnhanceLevel) {
+		case 1:  levelStr = ResStr(IDS_DIALOGUE_ENHANCE_LOW); break;
+		case 2:  levelStr = ResStr(IDS_DIALOGUE_ENHANCE_MED); break;
+		case 3:  levelStr = ResStr(IDS_DIALOGUE_ENHANCE_HIGH); break;
+		default: levelStr = ResStr(IDS_DIALOGUE_ENHANCE_OFF); break;
+		}
 
-	CString osdMessage;
-	osdMessage.Format(ResStr(IDS_OSD_DIALOGUE_ENHANCE), levelStr.GetString());
-	m_OSD.DisplayMessage(OSD_TOPLEFT, osdMessage);
+		CString osdMessage;
+		osdMessage.Format(ResStr(IDS_OSD_DIALOGUE_ENHANCE), levelStr.GetString());
+		m_OSD.DisplayMessage(OSD_TOPLEFT, osdMessage);
+	}
 }
 
 void CMainFrame::OnPlayCenterLevel(UINT nID)
@@ -13393,7 +13400,13 @@ void CMainFrame::OpenSetupVideo()
 void CMainFrame::OpenSetupAudio()
 {
 	m_pBA->put_Volume(m_wndToolBar.Volume);
-	m_nSessionDialogueEnhanceLevel = AfxGetAppSettings().nDialogueEnhanceLevel;
+	const int nLevel = std::clamp(AfxGetAppSettings().nDialogueEnhanceLevel, 0, 3);
+	m_nSessionDialogueEnhanceLevel = nLevel;
+	if (CComQIPtr<IAudioSwitcherFilter> pASF = m_pSwitcherFilter.p) {
+		pASF->SetDialogueEnhance(nLevel);
+		const int pos = m_wndToolBar.m_volctrl.GetPos();
+		pASF->SetVolumeBoost((pos > 100) ? (pos / 100.0) : 1.0);
+	}
 
 	// FIXME
 	int balance = AfxGetAppSettings().nBalance;

@@ -2410,7 +2410,7 @@ void CAppSettings::ParseCommandLine(cmdLine& cmdln)
 			}
 			else if (sw == L"volume" && next_available) {
 				auto volumeValue = _wtoi(*it++);
-				if (volumeValue >= 0 && volumeValue <= 100) {
+				if (volumeValue >= 0 && volumeValue <= 200) {
 					nCmdVolume = volumeValue;
 					nCLSwitches |= CLSW_VOLUME;
 				} else {

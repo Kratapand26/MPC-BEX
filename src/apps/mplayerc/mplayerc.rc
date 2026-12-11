@@ -335,14 +335,14 @@ BEGIN
     LTEXT           "time(s)",IDC_STATIC1,90,18,40,8
     CONTROL         "Rewind when done playing",IDC_CHECK1,"Button",BS_AUTOCHECKBOX | BS_TOP | BS_MULTILINE | WS_TABSTOP,10,45,116,18
     GROUPBOX        "Control",IDC_STATIC,5,67,286,54
-    LTEXT           "Volume step:",IDC_STATIC,10,79,108,8
-    COMBOBOX        IDC_COMBOVOLUME,120,76,60,47,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "%",IDC_STATIC2,183,79,8,8
-    LTEXT           "Custom speed:",IDC_STATIC,195,79,52,8
-    COMBOBOX        IDC_COMBOCUSTOMSPEED,250,76,37,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Speed step:",IDC_STATIC,10,95,108,8
-    COMBOBOX        IDC_COMBOSPEEDSTEP,120,92,60,47,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "%",IDC_STATIC3,183,95,8,8
+    LTEXT           "Volume step:",IDC_STATIC,10,79,102,8
+    COMBOBOX        IDC_COMBOVOLUME,114,76,46,47,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "%",IDC_STATIC2,163,79,8,8
+    LTEXT           "Custom speed:",IDC_STATIC,176,79,55,8
+    COMBOBOX        IDC_COMBOCUSTOMSPEED,233,76,54,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Speed step:",IDC_STATIC,10,95,102,8
+    COMBOBOX        IDC_COMBOSPEEDSTEP,114,92,46,47,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "%",IDC_STATIC3,163,95,8,8
     CONTROL         "Do not reset speed for session",IDC_CHECK9,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,109,178,9
     GROUPBOX        "",IDC_STATIC,137,9,154,56
     CONTROL         "Default track preference",IDC_CHECK4,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,142,8,120,9
@@ -1759,6 +1759,7 @@ BEGIN
         MENUITEM "&Increase Rate",              ID_PLAY_INCRATE
         MENUITEM "&Decrease Rate",              ID_PLAY_DECRATE
         MENUITEM "Reset Rate",                  ID_PLAY_RESETRATE
+        MENUITEM "Custom Speed",                ID_PLAY_SETRATE_CUSTOM
         MENUITEM SEPARATOR
         MENUITEM "&Filters",                    ID_SUBMENU_FILTERS
         MENUITEM "S&haders",                    ID_SUBMENU_SHADERS
@@ -2028,6 +2029,7 @@ BEGIN
             MENUITEM "&Increase Rate",              ID_PLAY_INCRATE
             MENUITEM "&Decrease Rate",              ID_PLAY_DECRATE
             MENUITEM "Reset Rate",                  ID_PLAY_RESETRATE
+            MENUITEM "Custom Speed",                ID_PLAY_SETRATE_CUSTOM
         END
         MENUITEM "&Navigate",                   ID_SUBMENU_NAVIGATE
         MENUITEM "Favo&rites",                  ID_SUBMENU_FAVORITES

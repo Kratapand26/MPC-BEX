@@ -102,20 +102,17 @@ BOOL CPPagePlayback::OnInitDialog()
 	SelectByItemData(m_nSpeedStepCtrl, s.nSpeedStep);
 	m_bSpeedNotReset = s.bSpeedNotReset;
 
-	static const double custom_speeds[] = { 0.25, 0.5, 0.75, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0, 4.0 };
-	bool bFoundCustomSpeed = false;
-	for (size_t i = 0; i < std::size(custom_speeds); i++) {
-		str.Format(L"%sx", Rate2String(custom_speeds[i]));
-		AddStringData(m_cmbCustomSpeed, str, (DWORD_PTR)(custom_speeds[i] * 1000 + 0.5));
-		if (fabs(custom_speeds[i] - s.dCustomSpeedRate) < 0.001) {
-			bFoundCustomSpeed = true;
-		}
+	std::vector<double> customSpeeds = { 0.25, 0.5, 0.75, 1.1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0, 4.0 };
+	const double targetSpeed = std::clamp(s.dCustomSpeedRate, MINRATE, MAXRATE);
+	if (std::none_of(customSpeeds.begin(), customSpeeds.end(), [targetSpeed](double v) { return fabs(v - targetSpeed) < 0.001; })) {
+		customSpeeds.push_back(targetSpeed);
+		std::sort(customSpeeds.begin(), customSpeeds.end());
 	}
-	if (!bFoundCustomSpeed) {
-		str.Format(L"%sx", Rate2String(s.dCustomSpeedRate));
-		AddStringData(m_cmbCustomSpeed, str, (DWORD_PTR)(s.dCustomSpeedRate * 1000 + 0.5));
+	for (const double speed : customSpeeds) {
+		str.Format(L"%sx", Rate2String(speed));
+		AddStringData(m_cmbCustomSpeed, str, (DWORD_PTR)std::llround(speed * 1000.0));
 	}
-	SelectByItemData(m_cmbCustomSpeed, (DWORD_PTR)(s.dCustomSpeedRate * 1000 + 0.5));
+	SelectByItemData(m_cmbCustomSpeed, (DWORD_PTR)std::llround(targetSpeed * 1000.0));
 
 	m_fUseInternalSelectTrackLogic	= s.fUseInternalSelectTrackLogic;
 	m_subtitlesLanguageOrder		= s.strSubtitlesLanguageOrder;

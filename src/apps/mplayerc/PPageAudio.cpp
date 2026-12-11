@@ -196,8 +196,8 @@ BOOL CPPageAudio::OnInitDialog()
 	m_DualAudioOutput.SetCheck(s.fDualAudioOutput);
 	OnDualAudioOutputCheck();
 
-	m_volumectrl.SetRange(0, 100);
-	m_volumectrl.SetTicFreq(10);
+	m_volumectrl.SetRange(0, 200);
+	m_volumectrl.SetTicFreq(20);
 	m_balancectrl.SetRange(-100, 100);
 	m_balancectrl.SetLineSize(2);
 	m_balancectrl.SetPageSize(2);

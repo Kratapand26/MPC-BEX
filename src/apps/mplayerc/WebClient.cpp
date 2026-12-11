@@ -327,7 +327,7 @@ bool CWebClientSocket::OnCommand(CStringA& hdr, CStringA& body, CStringA& mime)
 			if (it = m_request.find(L"volume"); it != m_request.end()) {
 				int volume;
 				if (StrToInt32((*it).second, volume)) {
-					m_pMainFrame->m_wndToolBar.Volume = std::clamp(volume, 0, 100);
+					m_pMainFrame->m_wndToolBar.Volume = std::clamp(volume, 0, 200);
 					m_pMainFrame->OnPlayVolume(0);
 				}
 			}

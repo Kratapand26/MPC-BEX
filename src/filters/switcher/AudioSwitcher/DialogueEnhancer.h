@@ -49,7 +49,7 @@ private:
 		}
 
 		inline float Process(float in, const BiquadCoeffs& c) {
-			float out = in * c.b0 + z1;
+			const float out = in * c.b0 + z1;
 			z1 = in * c.b1 - out * c.a1 + z2;
 			z2 = in * c.b2 - out * c.a2;
 			return out;
@@ -59,17 +59,31 @@ private:
 	int m_nLevel = DIALOGUE_ENHANCE_OFF;
 	unsigned m_nSampleRate = 48000;
 	DWORD m_dwChannelMask = 0;
+	unsigned m_nChannels = 0;
 
-	BiquadCoeffs m_hpfCoeffs;
+	int m_nCenterIndex = -1;
+	int m_nLeftIndex = 0;
+	int m_nRightIndex = 1;
+
+	BiquadCoeffs m_lowCoeffs;
 	BiquadCoeffs m_presenceCoeffs;
 	BiquadCoeffs m_clarityCoeffs;
 
-	BiquadState m_stateHPF;
+	BiquadState m_stateLow;
 	BiquadState m_statePresence;
 	BiquadState m_stateClarity;
 
-	float m_fCenterGain = 1.0f;
+	float m_fVoiceGain = 1.0f;
+	float m_fSideGain = 1.0f;
 
+	inline float ProcessVoiceChain(float x) {
+		x = m_stateLow.Process(x, m_lowCoeffs);
+		x = m_statePresence.Process(x, m_presenceCoeffs);
+		x = m_stateClarity.Process(x, m_clarityCoeffs);
+		return x * m_fVoiceGain;
+	}
+
+	void UpdateChannelMapping(unsigned nChannels);
 	void UpdateCoefficients();
 
 public:
@@ -79,18 +93,21 @@ public:
 	void SetLevel(int nLevel);
 	int GetLevel() const { return m_nLevel; }
 
-	void SetFormat(unsigned nSampleRate, DWORD dwChannelMask);
+	void SetFormat(unsigned nSampleRate, DWORD dwChannelMask, unsigned nChannels = 0);
 	void Reset();
 
 	void Process(float* pSamples, unsigned numSamples, unsigned nChannels);
 
 	static inline float SoftLimit(float x) {
-		if (x > 0.85f) {
-			float diff = x - 0.85f;
-			return 0.85f + 0.15f * tanhf(diff / 0.15f);
-		} else if (x < -0.85f) {
-			float diff = -x - 0.85f;
-			return -(0.85f + 0.15f * tanhf(diff / 0.15f));
+		if (!std::isfinite(x)) {
+			return 0.0f;
+		}
+		constexpr float kThreshold = 0.85f;
+		constexpr float kHeadroom = 0.15f;
+		if (x > kThreshold) {
+			return kThreshold + kHeadroom * std::tanh((x - kThreshold) / kHeadroom);
+		} else if (x < -kThreshold) {
+			return -(kThreshold + kHeadroom * std::tanh((-x - kThreshold) / kHeadroom));
 		}
 		return x;
 	}
